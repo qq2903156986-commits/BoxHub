@@ -1908,7 +1908,7 @@ local function installMinigameHooks()
                 end
                 pcall(function() board:Release(drawing, true) end)
                 pcall(function() renderer:Render() end); task.wait(solverDelay())
-                end -- close if ok and drawing
+                end -- 结束：判定成功且仍在绘制
             end
             if stillSolving(token, object) then
                 local solved = pcall(function() return board:IsSolved() end) and board:IsSolved()
@@ -1960,11 +1960,11 @@ local function installMinigameHooks()
         task.spawn(function()
             if not waitForSolver(object) then return end
             task.wait(math.max(0.55, solverDelay()))
-            local deadline = os.clock() + 30  -- hard timeout: never spin forever
+            local deadline = os.clock() + 30  -- 硬超时：避免无限空转
             for _ = 1, 400 do
                 if not stillSolving(token, object) then return end
                 if os.clock() > deadline then return end
-                -- Stop as soon as the minigame object signals completion
+                -- 小游戏对象一旦发出完成信号就立即停止
                 if object.Ended then
                     MinigameSolver.Generation += 1
                     return
@@ -1972,7 +1972,7 @@ local function installMinigameHooks()
                 pcall(function() callbacks.OnTurn(90) end)
                 task.wait(math.max(0, GenConfig.GearDelay or 0.03))
             end
-            -- Finished all turns — bump generation so we don't re-enter
+            -- 所有回合已走完：递增代号，避免重复进入
             MinigameSolver.Generation += 1
         end)
         return object
@@ -1985,7 +1985,7 @@ local function installMinigameHooks()
         local token  = MinigameSolver.Generation
         task.spawn(function()
             if not waitForSolver(object) then return end
-            local deadline = os.clock() + 30  -- hard timeout
+            local deadline = os.clock() + 30  -- 硬超时
             while stillSolving(token, object) and board do
                 if os.clock() > deadline or object.Ended then
                     MinigameSolver.Generation += 1
@@ -3228,6 +3228,88 @@ secMinion:Slider({ Title="高亮透明度", Flag="espMinionTrans", Step=0.05, Va
 secMinion:Button({ Title="强制重新扫描", Callback=function() pcall(function() clearTag("pizza"); clearTag("zombie"); clearTag("puddle"); task.wait(0.1); scanPizza(); scanZombie(); scanPuddles() end) end })
 
 end -- tabESP
+
+-- ============================================================
+-- VISUAL TAB（全亮 / 去阴影 / 除雾 —— 与 FlexSaken 原版实现一致的移植）
+-- 原版对应：FlexSaken 的 Visual 页签 → Lighting 分区（SetFullbright / SetNoShadows / SetNoFog）
+-- 行为一致：开启时记录原始值，每 1 秒重写一次（防服务端重置），关闭时还原原始值。
+-- ============================================================
+
+-- 供配置保存/恢复使用，必须声明在 do 块外
+local VIS = {}
+
+do -- tabVis
+local tabVis  = win:Tab({ Title = "画面", Icon = "sun" })
+local secVLit = tabVis:Section({ Title = "光照", Opened = true })
+
+local Lighting = game:GetService("Lighting")
+
+local FullbrightToken = 0; local FullbrightSaved
+local ShadowsToken    = 0; local ShadowsSaved
+local FogToken        = 0; local FogSaved
+
+VIS.SetFullbright = function(Enabled)
+    FullbrightToken += 1
+    if Enabled then
+        if not FullbrightSaved then
+            FullbrightSaved = { Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, GlobalShadows = Lighting.GlobalShadows }
+        end
+        local Token = FullbrightToken
+        task.spawn(function()
+            while Token == FullbrightToken do
+                Lighting.Brightness = 2; Lighting.Ambient = Color3.new(1, 1, 1); Lighting.OutdoorAmbient = Color3.new(1, 1, 1); Lighting.GlobalShadows = false
+                task.wait(1)
+            end
+        end)
+    elseif FullbrightSaved then
+        Lighting.Brightness = FullbrightSaved.Brightness; Lighting.Ambient = FullbrightSaved.Ambient; Lighting.OutdoorAmbient = FullbrightSaved.OutdoorAmbient; Lighting.GlobalShadows = FullbrightSaved.GlobalShadows
+        FullbrightSaved = nil
+    end
+end
+
+VIS.SetNoShadows = function(Enabled)
+    ShadowsToken += 1
+    if Enabled then
+        if ShadowsSaved == nil then ShadowsSaved = Lighting.GlobalShadows end
+        local Token = ShadowsToken
+        task.spawn(function() while Token == ShadowsToken do Lighting.GlobalShadows = false; task.wait(1) end end)
+    elseif ShadowsSaved ~= nil then
+        Lighting.GlobalShadows = ShadowsSaved; ShadowsSaved = nil
+    end
+end
+
+VIS.SetNoFog = function(Enabled)
+    FogToken += 1
+    if Enabled then
+        if not FogSaved then
+            local Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+            FogSaved = { Start = Lighting.FogStart, Finish = Lighting.FogEnd, Density = Atmosphere and Atmosphere.Density }
+        end
+        local Token = FogToken
+        task.spawn(function()
+            while Token == FogToken do
+                Lighting.FogStart = 1000000; Lighting.FogEnd = 1000000
+                local Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere"); if Atmosphere then Atmosphere.Density = 0 end
+                task.wait(1)
+            end
+        end)
+    elseif FogSaved then
+        Lighting.FogStart = FogSaved.Start; Lighting.FogEnd = FogSaved.Finish
+        local Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere"); if Atmosphere and FogSaved.Density then Atmosphere.Density = FogSaved.Density end
+        FogSaved = nil
+    end
+end
+
+secVLit:Toggle({ Title = "全亮", Type = "Checkbox", Flag = "visFullbright", Default = false,
+    Callback = function(on) pcall(function() VIS.SetFullbright(on) end) end })
+
+secVLit:Toggle({ Title = "去阴影", Type = "Checkbox", Flag = "visNoShadows", Default = false,
+    Callback = function(on) pcall(function() VIS.SetNoShadows(on) end) end })
+
+secVLit:Toggle({ Title = "除雾", Type = "Checkbox", Flag = "visFog", Default = false,
+    Callback = function(on) pcall(function() VIS.SetNoFog(on) end) end })
+
+end -- tabVis
 
 -- ============================================================
 -- MUSIC TAB
@@ -8525,6 +8607,9 @@ function applyConfigFromFlags()
         if type(win.Flags.flowConnMs)=="number" then GEN.connectMs=win.Flags.flowConnMs end
         if type(win.Flags.flowGearMs)=="number" then GEN.gearMs=win.Flags.flowGearMs end
         if GEN.apply then GEN.apply() end
+        if win.Flags.visFullbright ~= nil and VIS.SetFullbright then VIS.SetFullbright(win.Flags.visFullbright) end
+        if win.Flags.visNoShadows ~= nil and VIS.SetNoShadows then VIS.SetNoShadows(win.Flags.visNoShadows) end
+        if win.Flags.visFog ~= nil and VIS.SetNoFog then VIS.SetNoFog(win.Flags.visFog) end
         if win.Flags.espEnabled ~= nil then esp.enabled=win.Flags.espEnabled; if esp.enabled then espStart() else espStop() end end
         if win.Flags.espKillers ~= nil then esp.showKillers=win.Flags.espKillers end
         if win.Flags.espSurvivors ~= nil then esp.showSurvivors=win.Flags.espSurvivors end
