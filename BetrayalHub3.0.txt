@@ -1143,6 +1143,149 @@ do
     lp.CharacterRemoving:Connect(function() if emState.emoting then emStop() end end)
 end
 
+-- ── 性能：Anti Lags（原版 Forsaken 会注入同一份降画质脚本，这里内嵌）──
+local secPerf = tabSettings:Section({ Title = "性能", Opened = false })
+
+local antiLagsRan = false
+
+local function antiLagsRun()
+    if antiLagsRan then return end
+    antiLagsRan = true
+
+    local clone = cloneref or clonereference or function(x) return x end
+    local gameRef = clone(game)
+    local lighting = clone(gameRef:GetService("Lighting"))
+    local ws = clone(gameRef:GetService("Workspace"))
+
+    lighting.GlobalShadows = false
+    pcall(function()
+        lighting.EnvironmentDiffuseScale = 0
+        lighting.EnvironmentSpecularScale = 0
+        lighting.FogEnd = 1e10
+        lighting.Brightness = 0.8
+        lighting.OutdoorAmbient = Color3.fromRGB(50, 50, 50)
+    end)
+    pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end)
+
+    for _, sky in ipairs(lighting:GetChildren()) do
+        if sky:IsA("Sky") then sky:Destroy() end
+    end
+
+    local noSky = Instance.new("Sky")
+    noSky.Name = "NoTextureSky"
+    noSky.SkyboxBk, noSky.SkyboxDn, noSky.SkyboxFt = "", "", ""
+    noSky.SkyboxLf, noSky.SkyboxRt, noSky.SkyboxUp = "", "", ""
+    noSky.Parent = lighting
+
+    local terrain = ws.Terrain
+    if terrain then
+        pcall(function()
+            terrain.WaterWaveSize = 0
+            terrain.WaterWaveSpeed = 0
+            terrain.WaterReflectance = 0
+            terrain.WaterTransparency = 0
+        end)
+    end
+
+    local function isCharacter(inst)
+        local node = inst.Parent
+        while node and node ~= gameRef do
+            if (node:IsA("Model") and node:FindFirstChildOfClass("Humanoid"))
+                or node:IsA("Accessory") then
+                return true
+            end
+            node = node.Parent
+        end
+        return false
+    end
+
+    local function optimizeObject(inst)
+        local inCharacter = isCharacter(inst)
+
+        if not inCharacter then
+            if inst:IsA("Texture") or inst:IsA("Decal") or inst:IsA("SurfaceAppearance") then
+                inst:Destroy()
+            elseif inst:IsA("SpecialMesh") then
+                inst.TextureId = ""
+            end
+        end
+
+        if inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("Beam")
+            or inst:IsA("Smoke") or inst:IsA("Fire") or inst:IsA("Sparkles") then
+            inst.Enabled = false
+        elseif inst:IsA("PointLight") or inst:IsA("SurfaceLight") or inst:IsA("SpotLight") then
+            inst.Enabled = false
+        elseif inst:IsA("BasePart") then
+            inst.Material = Enum.Material.SmoothPlastic
+            inst.Reflectance = 0
+        end
+    end
+
+    local queue = {}
+    local seen = setmetatable({}, { __mode = "k" })
+    local head, tail = 1, 0
+    local running = false
+    local batch = 120
+    local timeSlice = 0.003
+
+    local function runQueue()
+        if running then return end
+        running = true
+        task.spawn(function()
+            while head <= tail do
+                local startClock = os.clock()
+                local processed = 0
+                while head <= tail and processed < batch do
+                    local inst = queue[head]
+                    queue[head] = nil
+                    head = head + 1
+                    if inst then
+                        if inst.Parent then pcall(optimizeObject, inst) end
+                        seen[inst] = nil
+                    end
+                    processed = processed + 1
+                    if os.clock() - startClock >= timeSlice then break end
+                end
+                if head <= tail then
+                    task.wait()
+                else
+                    queue = {}
+                    head, tail = 1, 0
+                    running = false
+                    return
+                end
+            end
+            queue = {}
+            head, tail = 1, 0
+            running = false
+        end)
+    end
+
+    local function enqueue(inst)
+        if not inst or seen[inst] then return end
+        seen[inst] = true
+        tail = tail + 1
+        queue[tail] = inst
+        runQueue()
+    end
+
+    ws.DescendantAdded:Connect(enqueue)
+
+    task.spawn(function()
+        local all = ws:GetDescendants()
+        for i, inst in ipairs(all) do
+            enqueue(inst)
+            if i % batch == 0 then task.wait() end
+        end
+        all = nil
+    end)
+end
+
+secPerf:Button({
+    Title = "Anti Lags",
+    Callback = function() pcall(antiLagsRun) end
+})
+
 end -- tabSettings
 
 -- ============================================================
@@ -4036,7 +4179,7 @@ local function createUnit(model)
     bb.Name = "V1PR_AbilityTags"
     bb.Adornee = head
     bb.Size = UDim2.new(0, 28 * count, 0, 48)
-    bb.StudsOffset = Vector3.new(0, 13, 0)
+    bb.StudsOffset = Vector3.new(0, 12, 0)
     bb.AlwaysOnTop = true
     bb.LightInfluence = 0
     bb.Parent = gui
@@ -6494,14 +6637,6 @@ local function tt_getCharacter()
     return lp.Character or lp.CharacterAdded:Wait()
 end
 
--- 只有当前角色是 TwoTime 时自动背刺才生效（开关未开时即便角色是 TwoTime 也不生效）
-local function tt_isTwoTime()
-    local char = lp.Character
-    if not char then return false end
-    local name = tostring(char:GetAttribute("CharacterName") or char.Name or "")
-    return name == "TwoTime" or string.find(name, "TwoTime", 1, true) ~= nil
-end
-
 local function tt_getDaggerButton()
     local pg = lp:FindFirstChild("PlayerGui"); if not pg then return nil end
     local mainUI = pg:FindFirstChild("MainUI"); if not mainUI then return nil end
@@ -6596,7 +6731,6 @@ end
 -- ── Activate (lerp / teleport / aim) ────────────────────────
 local function tt_activateForKiller(killerModel, duration)
     if not killerModel or not tt_isRunning then return end
-    if not tt_enabled or not tt_isTwoTime() then return end
     local char     = tt_getCharacter()
     local humanoid = char and char:FindFirstChildWhichIsA("Humanoid")
     local hrp      = char and char:FindFirstChild("HumanoidRootPart")
@@ -6653,7 +6787,6 @@ task.spawn(function()
     while tt_isRunning do
         task.wait(tt_CHECK_INTERVAL)
         if not tt_enabled or not tt_isRunning then continue end
-        if not tt_isTwoTime() then tt_removeDebugLine() continue end
 
         local killersFolder = tt_getKillersFolder()
         if not killersFolder then continue end
@@ -6749,7 +6882,6 @@ end)
 -- ── UI Controls ──────────────────────────────────────────────
 secTwoTime:Toggle({ Title = "自动背刺", Type = "Checkbox", Flag = "ttEnabled", Default = false,
     Callback = function(v) tt_enabled = v end })
-
 
 secTwoTime:Toggle({ Title = "背刺时自动出刀", Type = "Checkbox", Flag = "ttDaggerEnabled", Default = false,
     Callback = function(v) tt_daggerEnabled = v end })
