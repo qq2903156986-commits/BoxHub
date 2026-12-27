@@ -4770,7 +4770,7 @@ secJohnDoe:Slider({
 -- BLK 必须在 do 块外，供配置保存/恢复调用
 local BLK = { apply = {}, keys = {}, keyCbs = {}, objs = {} }
 
-local tabBlock = win:Tab({ Title = "格挡", Icon = "sword" })
+local tabBlock = win:Tab({ Title = "格挡", Icon = "shield" })
 
 do
 -- ── 原版顶层环境别名 ───────────────────────────────────────
@@ -5288,23 +5288,6 @@ local function blkMeta(name)
     if m then return m[1], m[2] end
     return name, "blk_" .. name:gsub("[^%w]+", "_")
 end
-
--- 总开关：与「主要设置 → 自动格挡」共用同一状态
-local secMaster = tabBlock:Section({ Title = "总开关", Opened = true })
-local function blkMasterSet(v)
-    local f = BLK.apply["blkAuto"]
-    if f then pcall(f, v) end
-    if win and win.Flags then win.Flags.blkAuto = v and true or false end
-end
-secMaster:Toggle({
-    Title = "开启格挡",
-    Description = "等同于「主要设置 → 自动格挡」，两处同步",
-    Type = "Checkbox",
-    Flag = "blkMaster",
-    Default = false,
-    Callback = function(v) blkMasterSet(v) end
-})
-BLK.apply["blkMaster"] = blkMasterSet
 
 -- ── 悬浮格挡按钮（可拖动，脱离面板）────────────────────
 local secFloat = tabBlock:Section({ Title = "悬浮按钮", Opened = true })
@@ -6194,17 +6177,17 @@ function createMobileAutoBlockButton()
 if ba.mobileButtonCreated then return end
 local bb=createMobileButton{
 name="MobileAutoBlock",text=F.AutoBlockm1c and"BLOCK ON"or"BLOCK OFF",
-size=UDim2.new(0,92,0,30),textSize=12,cornerRadius=UDim.new(0,8),closeSize=UDim2.new(0,13,0,13),
+size=UDim2.new(0,118,0,38),textSize=15,cornerRadius=UDim.new(0,10),closeSize=UDim2.new(0,15,0,15),
 position=UDim2.new(0.8,0,0.8,0),backgroundColor3=Color3.fromRGB(30,30,30),borderColor3=Color3.fromRGB(255,0,0),
 onClick=function(bb)
 F.AutoBlockm1c=not F.AutoBlockm1c
 AutoBlock()
 bb.Text=F.AutoBlockm1c and"BLOCK ON"or"BLOCK OFF"
 if a9 then a9:SetState(F.AutoBlockm1c)end
-if BLK.apply["blkMaster"] then pcall(BLK.apply["blkMaster"], F.AutoBlockm1c) end
 end,
 onClose=function()
 ba.mobileButtonCreated=false
+ac["MobileAutoBlock"]=nil
 if ba.screenGui then ba.screenGui:Destroy();ba.screenGui=nil end
 ba.MobileButton=nil
 if win and win.Flags then win.Flags.blkFloat=false end
@@ -6218,20 +6201,24 @@ end
 
 BLK.floatShow=function(v)
 if v then
--- 清掉可能残留的旧悬浮按钮再创建
+-- 清掉旧实例与创建缓存，保证每次开启都能重新出现
+if ba.screenGui then pcall(function() ba.screenGui:Destroy() end) end
 pcall(function()
 local gg=e:FindFirstChild("MobileAutoBlockGui")
 if gg then gg:Destroy() end
 end)
+ac["MobileAutoBlock"]=nil
 ba.screenGui,ba.MobileButton,ba.mobileButtonCreated=nil,nil,false
-if not ba.mobileButtonCreated then createMobileAutoBlockButton() end
+createMobileAutoBlockButton()
+if ba.MobileButton then ba.MobileButton.Text=F.AutoBlockm1c and"BLOCK ON"or"BLOCK OFF" end
 else
 if ba.screenGui then pcall(function() ba.screenGui:Destroy() end) end
-ba.screenGui,ba.MobileButton,ba.mobileButtonCreated=nil,nil,false
 pcall(function()
 local gg=e:FindFirstChild("MobileAutoBlockGui")
 if gg then gg:Destroy() end
 end)
+ac["MobileAutoBlock"]=nil
+ba.screenGui,ba.MobileButton,ba.mobileButtonCreated=nil,nil,false
 end
 end
 
@@ -6738,7 +6725,7 @@ am:AddToggle{Name="Show Ping Checker",Callback=function(aQ)togglePingChecker(aQ)
 end
 end
 
--- ── 总开关 ↔ 自动格挡 双向同步（含勾选状态）──────────────
+-- ── 控件勾选状态同步辅助（悬浮按钮关闭时取消勾选）────────
 do
     local syncing = false
     local function syncObj(flag, v)
@@ -6755,25 +6742,10 @@ do
         syncing = false
     end
     BLK.syncToggle = syncObj
-    local autoSet = BLK.apply["blkAuto"]
-    if autoSet then
-        BLK.apply["blkAuto"] = function(v)
-            autoSet(v)
-            if win and win.Flags then win.Flags.blkMaster = v and true or false end
-            syncObj("blkMaster", v)
-        end
-    end
-    local masterSet = BLK.apply["blkMaster"]
-    if masterSet then
-        BLK.apply["blkMaster"] = function(v)
-            masterSet(v)
-            syncObj("blkAuto", v)
-        end
-    end
 end
 
 
--- ── Guest1337 总开关（原 Guest 1337 页签已删除，并入本页签）──
+-- ── Guest1337 开关（原 Guest 1337 页签已删除，并入本页签）──
 local secGuest = tabBlock:Section({ Title = "Guest1337", Opened = true })
 
 local g1337ViaBlk = false
@@ -6781,11 +6753,9 @@ local function g1337SetBlk(v)
     if v then
         g1337ViaBlk = true
         pcall(BLK.apply["blkChar"], "Guest1337")
-        pcall(BLK.apply["blkMaster"], true)
         pcall(BLK.apply["blkAuto"], true)
         if win and win.Flags then
             win.Flags.blkAuto = true
-            win.Flags.blkMaster = true
             win.Flags.blkChar = "Guest1337"
         end
     elseif g1337ViaBlk then
@@ -6827,7 +6797,7 @@ end
 -- ELLIOT AIMBOT TAB
 -- ============================================================
 
-local tabElliot = win:Tab({ Title = "Elliot", Icon = "crosshair" })
+local tabElliot = win:Tab({ Title = "Elliot", Icon = "target" })
 
 local elliotEnabled = false
 local elliotConnection = nil
@@ -7263,7 +7233,7 @@ elliotMainTab:Button({
 -- 供配置保存/恢复使用，必须声明在 do 块外
 local CHANCE = {}
 
-local tabChance = win:Tab({ Title = "Chance", Icon = "crosshair" })
+local tabChance = win:Tab({ Title = "Chance", Icon = "coins" })
 
 do
 -- ── 移植所需的最小环境（对应 FlexSaken 顶部的同名变量）──────
@@ -7376,7 +7346,7 @@ end
 -- DUSEKKAR TAB
 -- ============================================================
 
-local tabDusekkar = win:Tab({ Title = "Dusekkar", Icon = "zap" })
+local tabDusekkar = win:Tab({ Title = "Dusekkar", Icon = "atom" })
 
 local plasma_enabled = false
 local plasma_aimOffset = 0.0
@@ -7498,7 +7468,7 @@ tabDusekkar:Section({ Title = "系统", Opened = true }):Button({
 -- 供配置保存/恢复使用，必须声明在 do 块外
 local VEER = {}
 
-local tabVeeronica = win:Tab({ Title = "Veeronica", Icon = "zap" })
+local tabVeeronica = win:Tab({ Title = "Veeronica", Icon = "radio" })
 
 do
 -- ── 移植所需的最小环境（对应 FlexSaken 顶部的同名变量）──────
@@ -8038,21 +8008,21 @@ local function ttCreateFloat()
 
     local btn = Instance.new("TextButton")
     btn.Name = "BackstabToggle"
-    btn.Size = UDim2.new(0, 108, 0, 30)
-    btn.Position = UDim2.new(1, -124, 0, 120)
+    btn.Size = UDim2.new(0, 134, 0, 38)
+    btn.Position = UDim2.new(1, -150, 0, 120)
     btn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
     btn.BackgroundTransparency = 0.1
     btn.BorderSizePixel = 0
     btn.Text = ttFloatText()
     btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-    btn.TextSize = 12
+    btn.TextSize = 14
     btn.Font = Enum.Font.GothamBold
     btn.AutoButtonColor = false
     btn.Active = true
     btn.Parent = sg
     tt_floatBtn = btn
 
-    local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 8); corner.Parent = btn
+    local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 10); corner.Parent = btn
     local stroke = Instance.new("UIStroke")
     stroke.Thickness = 1.5
     stroke.Color = Color3.fromRGB(235, 60, 60)
@@ -8060,12 +8030,12 @@ local function ttCreateFloat()
     stroke.Parent = btn
 
     local close = Instance.new("TextButton")
-    close.Size = UDim2.new(0, 13, 0, 13)
-    close.Position = UDim2.new(1, -16, 0, 1)
+    close.Size = UDim2.new(0, 15, 0, 15)
+    close.Position = UDim2.new(1, -19, 0, 1)
     close.BackgroundTransparency = 1
     close.Text = "×"
     close.TextColor3 = Color3.fromRGB(255, 255, 255)
-    close.TextSize = 12
+    close.TextSize = 14
     close.Font = Enum.Font.GothamBold
     close.BorderSizePixel = 0
     close.Parent = btn
