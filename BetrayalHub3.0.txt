@@ -4036,7 +4036,7 @@ local function createUnit(model)
     bb.Name = "V1PR_AbilityTags"
     bb.Adornee = head
     bb.Size = UDim2.new(0, 28 * count, 0, 48)
-    bb.StudsOffset = Vector3.new(0, 9, 0)
+    bb.StudsOffset = Vector3.new(0, 13, 0)
     bb.AlwaysOnTop = true
     bb.LightInfluence = 0
     bb.Parent = gui
@@ -6494,6 +6494,14 @@ local function tt_getCharacter()
     return lp.Character or lp.CharacterAdded:Wait()
 end
 
+-- 只有当前角色是 TwoTime 时自动背刺才生效（开关未开时即便角色是 TwoTime 也不生效）
+local function tt_isTwoTime()
+    local char = lp.Character
+    if not char then return false end
+    local name = tostring(char:GetAttribute("CharacterName") or char.Name or "")
+    return name == "TwoTime" or string.find(name, "TwoTime", 1, true) ~= nil
+end
+
 local function tt_getDaggerButton()
     local pg = lp:FindFirstChild("PlayerGui"); if not pg then return nil end
     local mainUI = pg:FindFirstChild("MainUI"); if not mainUI then return nil end
@@ -6588,6 +6596,7 @@ end
 -- ── Activate (lerp / teleport / aim) ────────────────────────
 local function tt_activateForKiller(killerModel, duration)
     if not killerModel or not tt_isRunning then return end
+    if not tt_enabled or not tt_isTwoTime() then return end
     local char     = tt_getCharacter()
     local humanoid = char and char:FindFirstChildWhichIsA("Humanoid")
     local hrp      = char and char:FindFirstChild("HumanoidRootPart")
@@ -6644,6 +6653,7 @@ task.spawn(function()
     while tt_isRunning do
         task.wait(tt_CHECK_INTERVAL)
         if not tt_enabled or not tt_isRunning then continue end
+        if not tt_isTwoTime() then tt_removeDebugLine() continue end
 
         local killersFolder = tt_getKillersFolder()
         if not killersFolder then continue end
@@ -6739,6 +6749,7 @@ end)
 -- ── UI Controls ──────────────────────────────────────────────
 secTwoTime:Toggle({ Title = "自动背刺", Type = "Checkbox", Flag = "ttEnabled", Default = false,
     Callback = function(v) tt_enabled = v end })
+
 
 secTwoTime:Toggle({ Title = "背刺时自动出刀", Type = "Checkbox", Flag = "ttDaggerEnabled", Default = false,
     Callback = function(v) tt_daggerEnabled = v end })
