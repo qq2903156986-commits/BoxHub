@@ -3932,7 +3932,7 @@ end
 local function abilityFrame(unit, abilityName, data)
     local frame = Instance.new("Frame")
     frame.Name = abilityName
-    frame.Size = UDim2.new(0, 42, 0, 55)
+    frame.Size = UDim2.new(0, 26, 0, 46)
     frame.BackgroundTransparency = 1
     frame.BorderSizePixel = 0
     frame.LayoutOrder = data.LayoutOrder or 0
@@ -3940,7 +3940,7 @@ local function abilityFrame(unit, abilityName, data)
     frame.Parent = unit.container
 
     local title = Instance.new("TextLabel")
-    title.Size = UDim2.new(1, 0, 0, 12)
+    title.Size = UDim2.new(1, 0, 0, 10)
     title.BackgroundTransparency = 1
     title.TextColor3 = Color3.fromRGB(255, 170, 0)
     title.TextScaled = true
@@ -3950,21 +3950,21 @@ local function abilityFrame(unit, abilityName, data)
     title.Parent = frame
 
     local sizeLimit = Instance.new("UITextSizeConstraint")
-    sizeLimit.MaxTextSize = 10
-    sizeLimit.MinTextSize = 7
+    sizeLimit.MaxTextSize = 7
+    sizeLimit.MinTextSize = 5
     sizeLimit.Parent = title
 
     local iconFrame = Instance.new("Frame")
     iconFrame.Name = "IconFrame"
-    iconFrame.Size = UDim2.new(0, 36, 0, 36)
-    iconFrame.Position = UDim2.new(0.5, -18, 0, 14)
+    iconFrame.Size = UDim2.new(0, 22, 0, 22)
+    iconFrame.Position = UDim2.new(0.5, -11, 0, 11)
     iconFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
     iconFrame.BackgroundTransparency = 0.3
     iconFrame.BorderSizePixel = 0
     iconFrame.Parent = frame
 
     local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 6)
+    corner.CornerRadius = UDim.new(0, 4)
     corner.Parent = iconFrame
 
     local icon = Instance.new("ImageLabel")
@@ -3977,11 +3977,11 @@ local function abilityFrame(unit, abilityName, data)
 
     local timer = Instance.new("TextLabel")
     timer.Name = "Timer"
-    timer.Size = UDim2.new(1, 0, 0, 15)
-    timer.Position = UDim2.new(0, 0, 1, -13)
+    timer.Size = UDim2.new(1, 0, 0, 12)
+    timer.Position = UDim2.new(0, 0, 1, -12)
     timer.BackgroundTransparency = 1
     timer.TextColor3 = Color3.new(1, 1, 1)
-    timer.TextSize = 13
+    timer.TextSize = 10
     timer.TextStrokeTransparency = 0
     timer.Text = ""
     timer.Parent = frame
@@ -4035,8 +4035,8 @@ local function createUnit(model)
     local bb = Instance.new("BillboardGui")
     bb.Name = "V1PR_AbilityTags"
     bb.Adornee = head
-    bb.Size = UDim2.new(0, 44 * count, 0, 58)
-    bb.StudsOffset = Vector3.new(0, 2.6, 0)
+    bb.Size = UDim2.new(0, 28 * count, 0, 48)
+    bb.StudsOffset = Vector3.new(0, 9, 0)
     bb.AlwaysOnTop = true
     bb.LightInfluence = 0
     bb.Parent = gui
