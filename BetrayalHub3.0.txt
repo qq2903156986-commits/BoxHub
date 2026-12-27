@@ -1,4 +1,4 @@
-print("betrayalhub loading...")
+print("BetrayalHub3.0 loading...")
 
 -- ============================================================
 -- ERROR HANDLER
@@ -10,7 +10,7 @@ local function flashError(msg)
         if not gui then return end
         
         local errorGui = Instance.new("ScreenGui")
-        errorGui.Name = "BetrayalHub_Error"
+        errorGui.Name = "BetrayalHub3.0_Error"
         errorGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
         errorGui.Parent = gui
         
@@ -30,7 +30,7 @@ local function flashError(msg)
         local label = Instance.new("TextLabel")
         label.Size = UDim2.new(1, -20, 1, -20)
         label.Position = UDim2.new(0, 10, 0, 10)
-        label.Text = "⚠️ BetrayalHub 运行出错\n\n" .. tostring(msg):sub(1, 150)
+        label.Text = "⚠️ BetrayalHub3.0 运行出错\n\n" .. tostring(msg):sub(1, 150)
         label.TextColor3 = Color3.fromRGB(255, 200, 200)
         label.TextScaled = true
         label.BackgroundTransparency = 1
@@ -61,7 +61,7 @@ local function flashError(msg)
             pcall(function() errorGui:Destroy() end)
         end)
     end)
-    if not ok then warn("[betrayalhub] flashError itself failed: " .. tostring(flashErr)) end
+    if not ok then warn("[BetrayalHub3.0] flashError itself failed: " .. tostring(flashErr)) end
 end
 
 local success, err = pcall(function()
@@ -103,14 +103,14 @@ local function loadWindUI()
             if ok and result then
                 local ok2, ui = pcall(result)
                 if ok2 and ui then
-                    print("[betrayalhub] WindUI loaded from cache")
+                    print("[BetrayalHub3.0] WindUI loaded from cache")
                     return ui
                 end
             end
         end
     end
     
-    print("[betrayalhub] Downloading WindUI...")
+    print("[BetrayalHub3.0] Downloading WindUI...")
     local success, src = pcall(game.HttpGet, game, WIND_URL)
     if success and src and #src > 100 then
         pcall(function()
@@ -122,13 +122,13 @@ local function loadWindUI()
         if ok and result then
             local ok2, ui = pcall(result)
             if ok2 and ui then
-                print("[betrayalhub] WindUI downloaded and loaded")
+                print("[BetrayalHub3.0] WindUI downloaded and loaded")
                 return ui
             end
         end
     end
     
-    print("[betrayalhub] Trying alternative WindUI URL...")
+    print("[BetrayalHub3.0] Trying alternative WindUI URL...")
     local altURL = "https://raw.githubusercontent.com/Footagesus/WindUI/main/main.lua"
     local success2, src2 = pcall(game.HttpGet, game, altURL)
     if success2 and src2 and #src2 > 100 then
@@ -136,7 +136,7 @@ local function loadWindUI()
         if ok and result then
             local ok2, ui = pcall(result)
             if ok2 and ui then
-                print("[betrayalhub] WindUI loaded from alternative URL")
+                print("[BetrayalHub3.0] WindUI loaded from alternative URL")
                 return ui
             end
         end
@@ -155,7 +155,7 @@ end
 local win
 pcall(function()
     win = ui:CreateWindow({
-        Title          = "BetrayalHub",
+        Title          = "BetrayalHub3.0",
         Icon           = "sparkles",
         Author         = " By Mitsuki And Samuel",
         Folder         = "betrayalhub",
@@ -188,7 +188,7 @@ pcall(function() ui:SetFont("rbxasset://fonts/families/AccanthisADFStd.json") en
 
 pcall(function()
     win:EditOpenButton({
-        Title          = "BetrayalHub",
+        Title          = "BetrayalHub3.0",
         Icon           = "sparkles",
         CornerRadius   = UDim.new(0, 16),
         StrokeThickness = 0,
@@ -677,7 +677,7 @@ local secInterface = tabSettings:Section({ Title = "界面", Opened = true })
 
 -- Spoof Usernames
 local spoofActive = false
-local spoofText   = "BetrayalHub"
+local spoofText   = "BetrayalHub3.0"
 local spoofCache  = {}
 local spoofConns  = {}
 
@@ -817,7 +817,7 @@ local function toggleJump(enabled)
             if jump then
                 jumpBackup = jump:Clone()
                 jump:Destroy()
-                print("[betrayalhub] Jump button disabled!")
+                print("[BetrayalHub3.0] Jump button disabled!")
             end
             if hum then
                 hum.JumpPower = 0
@@ -827,7 +827,7 @@ local function toggleJump(enabled)
             if jumpBackup then
                 local newJump = jumpBackup:Clone()
                 newJump.Parent = frame
-                print("[betrayalhub] Jump button enabled!")
+                print("[BetrayalHub3.0] Jump button enabled!")
             end
             if hum then
                 hum.JumpPower = 50
@@ -1144,7 +1144,7 @@ do
 end
 
 -- ── 性能：Anti Lags（原版 Forsaken 会注入同一份降画质脚本，这里内嵌）──
-local secPerf = tabSettings:Section({ Title = "性能", Opened = false })
+local secPerf = tabSettings:Section({ Title = "性能", Opened = true })
 
 local antiLagsRan = false
 
@@ -1867,7 +1867,7 @@ local function hbStart()
     pcall(function()
         if hb.conn then return end
         local remote = hbGetRemote()
-        if not remote then warn("[betrayalhub] hbStart: could not find RemoteEvent for hitbox — feature disabled"); return end
+        if not remote then warn("[BetrayalHub3.0] hbStart: could not find RemoteEvent for hitbox — feature disabled"); return end
         hb.conn = remote.OnClientEvent:Connect(function(action, data)
             if not hb.on or action ~= "UseActorAbility" then return end
             if typeof(data) ~= "table" or not data[1] then return end
@@ -2047,7 +2047,7 @@ end
 task.spawn(function()
     pcall(function()
         local remote = hbGetRemote()
-        if not remote then warn("[betrayalhub] AutoCollision: could not find RemoteEvent — feature disabled"); return end
+        if not remote then warn("[BetrayalHub3.0] AutoCollision: could not find RemoteEvent — feature disabled"); return end
         task.spawn(acSetupWatchers)
         remote.OnClientEvent:Connect(function(action, data)
             if not ac.on then return end
@@ -2433,7 +2433,7 @@ local function installMinigameHooks()
 end
 
 
--- ── 与 BetrayalHub 的配置 / UI 对接 ─────────────────────────
+-- ── 与 BetrayalHub3.0 的配置 / UI 对接 ─────────────────────────
 GEN.apply = function()
     GenConfig.StartDelay   = GEN.startDelay
     GenConfig.ActionDelay  = GEN.cellMs    / 1000
@@ -2558,7 +2558,7 @@ end
 local function aimUnlock(silent)
     if aim.lockConn then aim.lockConn:Disconnect(); aim.lockConn = nil end
     if aim.locked and not silent then
-        print("[betrayalhub] 🔓 Aimbot unlocked")
+        print("[BetrayalHub3.0] 🔓 Aimbot unlocked")
     end
     aim.locked = false; aim.target = nil
     local cam = svc.WS.CurrentCamera
@@ -2570,7 +2570,7 @@ local function aimLock(targetHRP)
     if not targetHRP or not targetHRP.Parent then return end
     aim.target = targetHRP; aim.locked = true
     local name = targetHRP.Parent.Name or "Unknown"
-    print("[betrayalhub] 🔒 Locked: " .. name)
+    print("[BetrayalHub3.0] 🔒 Locked: " .. name)
 
     aim.lockConn = svc.Run.RenderStepped:Connect(function()
         if not aim.locked or not aim.target or not aim.target.Parent then aimUnlock(); return end
@@ -2633,7 +2633,7 @@ aimOldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
                         if t then
                             aimLock(t)
                         else
-                            print("[betrayalhub] Aimbot: no survivors in range")
+                            print("[BetrayalHub3.0] Aimbot: no survivors in range")
                         end
                     end
                 end)
@@ -2643,7 +2643,7 @@ aimOldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
 
     return aimOldNamecall(self, ...)
 end)
-print("[betrayalhub] Aimbot __namecall hook installed")
+print("[BetrayalHub3.0] Aimbot __namecall hook installed")
 
 lp.CharacterAdded:Connect(function() aimUnlock(true) end)
 
@@ -3131,7 +3131,7 @@ catSection:Toggle({ Title="建筑", Type="Checkbox", Flag="espStructures", Defau
 -- GROUNDBULB & VINE ESP
 -- ============================================================
 
-local secGVEsp = tabESP:Section({ Title = "地面灯泡与藤蔓设置", Opened = false })
+local secGVEsp = tabESP:Section({ Title = "地面灯泡与藤蔓设置", Opened = true })
 
 local gvConfig = {
     ShowGroundbulb = true,
@@ -3746,7 +3746,7 @@ PROJ.setEnabled = function(on)
     local ok1, rep = pcall(function() return require(svc.RS.Systems.Player.Game.ProjectileReplication) end)
     local ok2, pred = pcall(function() return require(svc.RS.Modules.Gameplay.PredictProjectile) end)
     if not (ok1 and ok2 and rep and pred) then
-        warn("[betrayalhub] 投掷物 ESP：游戏模块未找到，功能不生效")
+        warn("[BetrayalHub3.0] 投掷物 ESP：游戏模块未找到，功能不生效")
         return
     end
     projReplication = rep
@@ -4531,7 +4531,7 @@ sec_026:Button({
     end
 })
 
-tabJaneDoe:Section({ Title = "系统" }):Button({
+tabJaneDoe:Section({ Title = "系统", Opened = true }):Button({
     Title = "完全卸载脚本",
     Callback = function()
         local ok, rf = pcall(function()
@@ -4768,7 +4768,7 @@ secJohnDoe:Slider({
 -- ============================================================
 
 -- BLK 必须在 do 块外，供配置保存/恢复调用
-local BLK = { apply = {}, keys = {}, keyCbs = {} }
+local BLK = { apply = {}, keys = {}, keyCbs = {}, objs = {} }
 
 local tabBlock = win:Tab({ Title = "格挡", Icon = "sword" })
 
@@ -5289,9 +5289,41 @@ local function blkMeta(name)
     return name, "blk_" .. name:gsub("[^%w]+", "_")
 end
 
+-- 总开关：与「主要设置 → 自动格挡」共用同一状态
+local secMaster = tabBlock:Section({ Title = "总开关", Opened = true })
+local function blkMasterSet(v)
+    local f = BLK.apply["blkAuto"]
+    if f then pcall(f, v) end
+    if win and win.Flags then win.Flags.blkAuto = v and true or false end
+end
+secMaster:Toggle({
+    Title = "开启格挡",
+    Description = "等同于「主要设置 → 自动格挡」，两处同步",
+    Type = "Checkbox",
+    Flag = "blkMaster",
+    Default = false,
+    Callback = function(v) blkMasterSet(v) end
+})
+BLK.apply["blkMaster"] = blkMasterSet
+
+-- ── 悬浮格挡按钮（可拖动，脱离面板）────────────────────
+local secFloat = tabBlock:Section({ Title = "悬浮按钮", Opened = true })
+local function blkFloatSet(v)
+    if BLK.floatShow then pcall(BLK.floatShow, v and true or false) end
+end
+BLK.objs["blkFloat"] = secFloat:Toggle({
+    Title = "悬浮格挡按钮",
+    Description = "屏幕上显示一个可拖动的 BLOCK 开关（脱离面板）",
+    Type = "Checkbox",
+    Flag = "blkFloat",
+    Default = false,
+    Callback = function(v) blkFloatSet(v) end
+})
+BLK.apply["blkFloat"] = blkFloatSet
+
 local blkSec = tabBlock:Section({ Title = "主要设置", Opened = true })
 local function blkNextSection(title)
-    if title then blkSec = tabBlock:Section({ Title = title, Opened = false }) end
+    if title then blkSec = tabBlock:Section({ Title = title, Opened = true }) end
 end
 
 local am = {}
@@ -5311,7 +5343,7 @@ function am:AddToggle(t)
         pcall(cb, cur)
     end
     if blkSec then
-        blkSec:Toggle({
+        BLK.objs[flag] = blkSec:Toggle({
             Title = zh,
             Description = BLK_DESC[t.Name],
             Flag = flag,
@@ -6162,16 +6194,21 @@ function createMobileAutoBlockButton()
 if ba.mobileButtonCreated then return end
 local bb=createMobileButton{
 name="MobileAutoBlock",text=F.AutoBlockm1c and"BLOCK ON"or"BLOCK OFF",
+size=UDim2.new(0,92,0,30),textSize=12,cornerRadius=UDim.new(0,8),closeSize=UDim2.new(0,13,0,13),
 position=UDim2.new(0.8,0,0.8,0),backgroundColor3=Color3.fromRGB(30,30,30),borderColor3=Color3.fromRGB(255,0,0),
 onClick=function(bb)
 F.AutoBlockm1c=not F.AutoBlockm1c
 AutoBlock()
 bb.Text=F.AutoBlockm1c and"BLOCK ON"or"BLOCK OFF"
 if a9 then a9:SetState(F.AutoBlockm1c)end
+if BLK.apply["blkMaster"] then pcall(BLK.apply["blkMaster"], F.AutoBlockm1c) end
 end,
 onClose=function()
 ba.mobileButtonCreated=false
 if ba.screenGui then ba.screenGui:Destroy();ba.screenGui=nil end
+ba.MobileButton=nil
+if win and win.Flags then win.Flags.blkFloat=false end
+if BLK.syncToggle then pcall(BLK.syncToggle, "blkFloat", false) end
 end
 }
 if bb then
@@ -6179,15 +6216,31 @@ ba.screenGui,ba.MobileButton,ba.mobileButtonCreated=bb.gui,bb.button,true
 end
 end
 
+BLK.floatShow=function(v)
+if v then
+-- 清掉可能残留的旧悬浮按钮再创建
+pcall(function()
+local gg=e:FindFirstChild("MobileAutoBlockGui")
+if gg then gg:Destroy() end
+end)
+ba.screenGui,ba.MobileButton,ba.mobileButtonCreated=nil,nil,false
+if not ba.mobileButtonCreated then createMobileAutoBlockButton() end
+else
+if ba.screenGui then pcall(function() ba.screenGui:Destroy() end) end
+ba.screenGui,ba.MobileButton,ba.mobileButtonCreated=nil,nil,false
+pcall(function()
+local gg=e:FindFirstChild("MobileAutoBlockGui")
+if gg then gg:Destroy() end
+end)
+end
+end
+
 a9=am:AddToggle{
 Name='Auto block',Description='Auto block when killer attacks',Default=F.AutoBlockm1c,
 Callback=function(bb)
 F.AutoBlockm1c=bb;AutoBlock()
-if pcall(function()return k.TouchEnabled end)then
-if bb and not ba.mobileButtonCreated then createMobileAutoBlockButton()
-elseif ba.mobileButtonCreated and ba.MobileButton then
+if ba.mobileButtonCreated and ba.MobileButton then
 ba.MobileButton.Text=bb and"BLOCK ON"or"BLOCK OFF"
-end
 end
 end
 }
@@ -6684,6 +6737,73 @@ end
 am:AddToggle{Name="Show Ping Checker",Callback=function(aQ)togglePingChecker(aQ)end}
 end
 end
+
+-- ── 总开关 ↔ 自动格挡 双向同步（含勾选状态）──────────────
+do
+    local syncing = false
+    local function syncObj(flag, v)
+        local obj = BLK.objs[flag]
+        if not obj or syncing then return end
+        syncing = true
+        pcall(function()
+            if type(obj.SetValue) == "function" then
+                obj:SetValue(v and true or false)
+            elseif type(obj.Set) == "function" then
+                obj:Set(v and true or false)
+            end
+        end)
+        syncing = false
+    end
+    BLK.syncToggle = syncObj
+    local autoSet = BLK.apply["blkAuto"]
+    if autoSet then
+        BLK.apply["blkAuto"] = function(v)
+            autoSet(v)
+            if win and win.Flags then win.Flags.blkMaster = v and true or false end
+            syncObj("blkMaster", v)
+        end
+    end
+    local masterSet = BLK.apply["blkMaster"]
+    if masterSet then
+        BLK.apply["blkMaster"] = function(v)
+            masterSet(v)
+            syncObj("blkAuto", v)
+        end
+    end
+end
+
+
+-- ── Guest1337 总开关（原 Guest 1337 页签已删除，并入本页签）──
+local secGuest = tabBlock:Section({ Title = "Guest1337", Opened = true })
+
+local g1337ViaBlk = false
+local function g1337SetBlk(v)
+    if v then
+        g1337ViaBlk = true
+        pcall(BLK.apply["blkChar"], "Guest1337")
+        pcall(BLK.apply["blkMaster"], true)
+        pcall(BLK.apply["blkAuto"], true)
+        if win and win.Flags then
+            win.Flags.blkAuto = true
+            win.Flags.blkMaster = true
+            win.Flags.blkChar = "Guest1337"
+        end
+    elseif g1337ViaBlk then
+        g1337ViaBlk = false
+        pcall(BLK.apply["blkAuto"], false)
+        if win and win.Flags then win.Flags.blkAuto = false end
+    end
+end
+
+secGuest:Toggle({
+    Title = "Guest1337",
+    Description = "开启后使用新版自动格挡引擎（角色=Guest1337）",
+    Type = "Checkbox",
+    Flag = "g1337AutoBlock",
+    Default = false,
+    Callback = function(v) g1337SetBlk(v) end
+})
+BLK.apply["g1337AutoBlock"] = g1337SetBlk
 
 BLK.applyFlags = function(flags)
     if type(flags) ~= "table" then return end
@@ -7340,7 +7460,7 @@ local function plasmaPatch()
             :WaitForChild("Network", 10)
             :WaitForChild("RemoteFunction", 10)
     end)
-    if not ok or not rf then warn("[betrayalhub] Shared RF not found"); return end
+    if not ok or not rf then warn("[BetrayalHub3.0] Shared RF not found"); return end
     
     plasma_rf = rf
     rfDispatch:install(rf)
@@ -7356,7 +7476,7 @@ end
 
 task.spawn(plasmaPatch)
 
-tabDusekkar:Section({ Title = "系统" }):Button({
+tabDusekkar:Section({ Title = "系统", Opened = true }):Button({
     Title = "完全卸载脚本",
     Callback = function()
         local ok, rf = pcall(function()
@@ -7371,493 +7491,6 @@ tabDusekkar:Section({ Title = "系统" }):Button({
         tabDusekkar:Destroy()
     end
 })
--- ============================================================
--- GUEST 1337（自动格挡 / 自动拳击 / HD 拖拽 / 球体·方框 ESP）
--- 核心逻辑原样移植自 FlexSaken 的 GUEST 1337 AUTO BLOCK 区块，
--- 仅补了变量别名与中文界面层，判定参数、时间常量、发包内容均未改动。
--- ============================================================
-
--- 供配置恢复使用，必须声明在 do 块外
-local GUEST1337 = {}
-
-do -- tabGuest1337
-local tabGuest1337 = win:Tab({ Title = "Guest 1337", Icon = "shield" })
-
-local LocalPlayer       = lp
-local RunService        = svc.Run
-local ReplicatedStorage = svc.RS
-
--- 原版兜底写法：优先取 Network.RemoteEvent，取不到再用主脚本已找到的那个
-local Remote = (function()
-    local ok, r = pcall(function() return svc.RS.Modules.Network.Network.RemoteEvent end)
-    if ok and r then return r end
-    local ok2, r2 = pcall(function() return svc.RS.Modules.Network.RemoteEvent end)
-    if ok2 and r2 then return r2 end
-    return nil
-end)()
-
--- GUEST 1337 AUTO BLOCK STATE (for Auto Block tab)
--- ═══════════════════════════════════════════════════════════════
-local G1337_killersFolder = workspace:FindFirstChild("Players") and workspace.Players:FindFirstChild("Killers")
-local G1337_killersList = {"Sixer", "Slasher", "Noli", "JohnDoe", "c00lkidd", "1x1x1x1", "Nosferatu"}
-local G1337_attackSoundIds = {
-    -- Original IDs
-    ["70845653728841"]=true, ["104910828105172"]=true, ["106300477136129"]=true,
-    ["127793641088496"]=true, ["112809109188560"]=true, ["109348678063422"]=true,
-    ["105200830849301"]=true, ["79391273191671"]=true, ["82221759983649"]=true,
-    ["121954639447247"]=true, ["85853080745515"]=true, ["84307400688050"]=true,
-    ["71834552297085"]=true, ["79980897195554"]=true, ["131406927389838"]=true,
-    ["76959687420003"]=true, ["95079963655241"]=true, ["102228729296384"]=true,
-    ["119942598489800"]=true, ["119583605486352"]=true, ["108907358619313"]=true,
-    ["117173212095661"]=true, ["12222216"]=true, ["114742322778642"]=true,
-    ["105840448036441"]=true, ["71805956520207"]=true, ["84116622032112"]=true,
-    ["119089145505438"]=true, ["75330693422988"]=true, ["86174610237192"]=true,
-    ["89004992452376"]=true, ["81702359653578"]=true, ["86833981571073"]=true,
-    ["101698569375359"]=true, ["110372418055226"]=true, ["115026634746636"]=true,
-    ["86494585504534"]=true, ["101553872555606"]=true, ["136323728355613"]=true,
-    ["101199185291628"]=true, ["125213046326879"]=true, ["116581754553533"]=true,
-    ["113037804008732"]=true, ["140242176732868"]=true, ["117231507259853"]=true,
-    ["107444859834748"]=true, ["80516583309685"]=true, ["112395455254818"]=true,
-    ["109431876587852"]=true, ["108610718831698"]=true, ["121369993837377"]=true,
-    -- Killer slash sound IDs
-    ["100600301396617"]=true, ["101199185291628"]=true, ["101553872555606"]=true,
-    ["101698569375359"]=true, ["104910828105172"]=true, ["105204810054381"]=true,
-    ["105207247877248"]=true, ["105516183226360"]=true, ["105840448036441"]=true,
-    ["106836941416453"]=true, ["107345261604889"]=true, ["107401225947000"]=true,
-    ["108360420637223"]=true, ["108610718831698"]=true, ["108651070773439"]=true,
-    ["108907358619313"]=true, ["109348678063422"]=true, ["109570290393196"]=true,
-    ["111295935549452"]=true, ["112809109188560"]=true, ["113413858159336"]=true,
-    ["114481520550129"]=true, ["115026634746636"]=true, ["115343460993527"]=true,
-    ["115678417928765"]=true, ["116468089135195"]=true, ["116581754553533"]=true,
-    ["117173212095661"]=true, ["117231507259853"]=true, ["118562842802948"]=true,
-    ["119583605486352"]=true, ["119664480754070"]=true, ["119942598489800"]=true,
-    ["120749612844426"]=true, ["121853342688333"]=true, ["121954639447247"]=true,
-    ["12222208"]=true,        ["12222216"]=true,        ["122398404613193"]=true,
-    ["123835423223220"]=true, ["123923371062204"]=true, ["124234993291213"]=true,
-    ["124903763333174"]=true, ["125213046326879"]=true, ["126469686116453"]=true,
-    ["127557531826290"]=true, ["128195973631079"]=true, ["128367348686124"]=true,
-    ["128856426573270"]=true, ["131123355704017"]=true, ["132160759837000"]=true,
-    ["132581672170205"]=true, ["133709029886490"]=true, ["134720314512566"]=true,
-    ["135256560060972"]=true, ["135319730390518"]=true, ["136323728355613"]=true,
-    ["137809737339569"]=true, ["138047522440301"]=true, ["139996647355899"]=true,
-    ["140242176732868"]=true, ["18511965048"]=true,     ["70626755789950"]=true,
-    ["70739368096233"]=true,  ["71805956520207"]=true,  ["72085713525541"]=true,
-    ["73662192846371"]=true,  ["74809026448465"]=true,  ["74842815979546"]=true,
-    ["75330693422988"]=true,  ["77649238882198"]=true,  ["79391273191671"]=true,
-    ["79612713897495"]=true,  ["79980897195554"]=true,  ["80516583309685"]=true,
-    ["82221759983649"]=true,  ["82843272472677"]=true,  ["84307400688050"]=true,
-    ["85853080745515"]=true,  ["86174610237192"]=true,  ["86506028049034"]=true,
-    ["88589682639517"]=true,  ["89004992452376"]=true,  ["92869747208256"]=true,
-    ["93299090238530"]=true,  ["94273783714662"]=true,  ["94317217837143"]=true,
-    ["94632255644411"]=true,  ["95079963655241"]=true,  ["95863147467940"]=true,
-    ["96117920303138"]=true,  ["96594507550917"]=true,  ["98111231282218"]=true,
-    ["98675142200448"]=true,  ["98733709078792"]=true,  ["98742773509325"]=true,
-    ["98866992038428"]=true,  ["99215225043220"]=true,  ["99856718263455"]=true,
-    ["99918466107008"]=true,
-}
-local G1337_special1x1Sound = "70845653728841"
-local G1337_PUNCH_ANIM_IDS = {
-    ["87259391926321"] = true, ["140703210927645"] = true, ["136007065400978"] = true,
-    ["129843313690921"] = true, ["86709774283672"] = true, ["108807732150251"] = true,
-    ["138040001965654"] = true, ["86096387000557"] = true
-}
-local G1337_settings = {
-    hd = false, onlyLooking = true, wallCheck = true,
-    sphereRange = 11, sphereEsp = false, customEsp = false,
-    boxLength = 15, boxWidth = 6, hdSpeed = 12
-}
-getgenv().PunchAimbot = getgenv().PunchAimbot or { Enabled = true, Mode = "Camera", Smoothness = 0.14, Prediction = 0.133 }
-getgenv().AutoPunch   = getgenv().AutoPunch   or { Enabled = false, Range = 50, ShowRange = false, TrueDash = false }
-local G1337_spheres, G1337_boxes = {}, {}
-local G1337_inSphere, G1337_inBox, G1337_hasLos = {}, {}, {}
-local G1337_lastSoundTime, G1337_advicePart, G1337_pulling = {}, nil, false
-local G1337_CurrentConn, G1337_CurrentTarget = nil, nil
-local G1337_PunchSphere = nil
-local G1337_dashing = false
-local G1337_remote
-do
-    local ok, r = pcall(function()
-        return ReplicatedStorage.Modules.Network.RemoteEvent
-    end)
-    if ok and r then
-        G1337_remote = r
-    else
-        -- Fallback: try the same remote already found by the main script
-        G1337_remote = Remote
-    end
-end
-
-local G1337_rayParams = RaycastParams.new()
-G1337_rayParams.FilterType = Enum.RaycastFilterType.Exclude
-G1337_rayParams.IgnoreWater = true
-
-local function G1337_isHelpless()
-    local ok, obj = pcall(function()
-        return LocalPlayer.PlayerGui.MainUI.AbilityContainer.Block:FindFirstChild("Helpless")
-    end)
-    return ok and obj ~= nil
-end
-local function G1337_canUseBlock()
-    if G1337_isHelpless() then return false end
-    local ok, clip = pcall(function()
-        return LocalPlayer.PlayerGui.MainUI.AbilityContainer.Block.Clipping
-    end)
-    if not ok or not clip then return false end
-    return clip.Size == UDim2.new(1,0,1,0)
-end
-local function G1337_hasLineOfSight(targetRoot)
-    if not LocalPlayer.Character or not LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then return false end
-    local origin = LocalPlayer.Character.HumanoidRootPart.Position
-    local direction = targetRoot.Position - origin
-    G1337_rayParams.FilterDescendantsInstances = {LocalPlayer.Character}
-    local result = workspace:Raycast(origin, direction, G1337_rayParams)
-    return not result or result.Instance:IsDescendantOf(targetRoot.Parent)
-end
-local function G1337_show1x1Advice(root)
-    if G1337_advicePart then G1337_advicePart:Destroy() end
-    G1337_advicePart = Instance.new("Part")
-    G1337_advicePart.Size = Vector3.new(14,5,14)
-    G1337_advicePart.Material = Enum.Material.Neon
-    G1337_advicePart.Color = Color3.fromRGB(255,0,255)
-    G1337_advicePart.Transparency = 0.3
-    G1337_advicePart.Anchored = true
-    G1337_advicePart.CanCollide = false
-    G1337_advicePart.CFrame = CFrame.lookAt(root.Position - root.CFrame.LookVector * 10, root.Position)
-    G1337_advicePart.Parent = workspace
-    task.delay(0.5, function() if G1337_advicePart then G1337_advicePart:Destroy() G1337_advicePart = nil end end)
-end
-local function G1337_doHDPull(targetPos)
-    if G1337_pulling or not G1337_canUseBlock() then return end
-    G1337_pulling = true
-    local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-    if not hrp then G1337_pulling = false return end
-    local bv = Instance.new("BodyVelocity")
-    bv.MaxForce = Vector3.new(40000, 0, 40000)
-    bv.Velocity = Vector3.zero
-    bv.Parent = hrp
-    local conn = RunService.Heartbeat:Connect(function()
-        if not bv.Parent then conn:Disconnect() G1337_pulling = false return end
-        local vec = targetPos - hrp.Position
-        if vec.Magnitude < 5 then bv:Destroy() conn:Disconnect() G1337_pulling = false return end
-        bv.Velocity = vec.Unit * (G1337_settings.hdSpeed * 20)
-    end)
-    task.delay(0.5, function()
-        if bv and bv.Parent then bv:Destroy() end
-        if conn then conn:Disconnect() end
-        G1337_pulling = false
-    end)
-end
-local function G1337_TrueDash()
-    if not getgenv().AutoPunch.TrueDash or G1337_dashing then return end
-    local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-    if not hrp then return end
-    G1337_dashing = true
-    local bv = Instance.new("BodyVelocity")
-    bv.MaxForce = Vector3.new(1e5, 0, 1e5)
-    bv.Velocity = hrp.CFrame.LookVector * 200
-    bv.Parent = hrp
-    task.delay(0.25, function()
-        if bv and bv.Parent then bv:Destroy() end
-        G1337_dashing = false
-    end)
-end
-local function G1337_getNearestKiller()
-    local closest, shortest = nil, math.huge
-    local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-    if not myRoot or not G1337_killersFolder then return nil end
-    for _, name in ipairs(G1337_killersList) do
-        local killer = G1337_killersFolder:FindFirstChild(name)
-        if killer and killer:FindFirstChild("HumanoidRootPart") and killer:FindFirstChild("Humanoid") and killer.Humanoid.Health > 0 then
-            local dist = (killer.HumanoidRootPart.Position - myRoot.Position).Magnitude
-            if dist < shortest then shortest = dist; closest = killer end
-        end
-    end
-    return closest
-end
-local function G1337_startAiming(target)
-    if G1337_CurrentConn then G1337_CurrentConn:Disconnect() end
-    G1337_CurrentTarget = target
-    G1337_CurrentConn = RunService.RenderStepped:Connect(function()
-        if not getgenv().PunchAimbot.Enabled or not G1337_CurrentTarget or not G1337_CurrentTarget:FindFirstChild("HumanoidRootPart") then
-            if G1337_CurrentConn then G1337_CurrentConn:Disconnect() G1337_CurrentConn = nil end
-            G1337_CurrentTarget = nil return
-        end
-        local tRoot = G1337_CurrentTarget.HumanoidRootPart
-        local pred = tRoot.Position + tRoot.AssemblyLinearVelocity * getgenv().PunchAimbot.Prediction
-        if getgenv().PunchAimbot.Mode == "Camera" then
-            workspace.CurrentCamera.CFrame = workspace.CurrentCamera.CFrame:Lerp(CFrame.new(workspace.CurrentCamera.CFrame.Position, pred), getgenv().PunchAimbot.Smoothness)
-        else
-            local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-            if myRoot then myRoot.CFrame = CFrame.lookAt(myRoot.Position, pred) end
-        end
-    end)
-end
-local function G1337_stopAiming()
-    if G1337_CurrentConn then G1337_CurrentConn:Disconnect() G1337_CurrentConn = nil end
-    G1337_CurrentTarget = nil
-end
-local function G1337_setupPunchAimbot(char)
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    if not hum then return end
-    hum.AnimationPlayed:Connect(function(track)
-        local id = track.Animation.AnimationId:match("%d+$")
-        if G1337_PUNCH_ANIM_IDS[id] and getgenv().PunchAimbot.Enabled then
-            local target = G1337_getNearestKiller()
-            if target then G1337_startAiming(target) track.Stopped:Connect(G1337_stopAiming) end
-        end
-    end)
-end
-if LocalPlayer.Character then G1337_setupPunchAimbot(LocalPlayer.Character) end
-LocalPlayer.CharacterAdded:Connect(G1337_setupPunchAimbot)
-
-local function G1337_updateESP()
-    if not LocalPlayer.Character or not LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then return end
-    if not G1337_killersFolder then
-        G1337_killersFolder = workspace:FindFirstChild("Players") and workspace.Players:FindFirstChild("Killers")
-        if not G1337_killersFolder then return end
-    end
-    local myPos = LocalPlayer.Character.HumanoidRootPart.Position
-    for _, killerName in ipairs(G1337_killersList) do
-        local killer = G1337_killersFolder:FindFirstChild(killerName)
-        local root = killer and killer:FindFirstChild("HumanoidRootPart")
-        if not root then
-            G1337_inSphere[killerName], G1337_inBox[killerName], G1337_hasLos[killerName] = false, false, false
-        else
-        local distance = (myPos - root.Position).Magnitude
-        local los = G1337_hasLineOfSight(root)
-        G1337_hasLos[killerName] = los
-        G1337_inSphere[killerName] = distance <= G1337_settings.sphereRange
-        if G1337_settings.sphereEsp then
-            local sphere = G1337_spheres[killerName] or Instance.new("Part")
-            if not G1337_spheres[killerName] then
-                sphere.Name = "G1337Sphere_"..killerName
-                sphere.Shape = Enum.PartType.Ball
-                sphere.Material = Enum.Material.Neon
-                sphere.Anchored = true; sphere.CanCollide = false; sphere.Transparency = 0.85
-                sphere.Size = Vector3.new(G1337_settings.sphereRange*2, G1337_settings.sphereRange*2, G1337_settings.sphereRange*2)
-                sphere.Parent = workspace
-                G1337_spheres[killerName] = sphere
-            end
-            sphere.CFrame = root.CFrame
-            sphere.Color = (distance <= G1337_settings.sphereRange and (not G1337_settings.wallCheck or los)) and Color3.new(0,1,0) or Color3.new(1,0,0)
-        end
-        if G1337_settings.customEsp then
-            local box = G1337_boxes[killerName] or Instance.new("Part")
-            if not G1337_boxes[killerName] then
-                box.Name = "G1337Box_"..killerName
-                box.Material = Enum.Material.Neon; box.Anchored = true; box.CanCollide = false; box.Transparency = 0.85
-                box.Parent = workspace; G1337_boxes[killerName] = box
-            end
-            local yOffset = (killerName == "Sixer") and -2 or 0
-            local forward = root.CFrame.LookVector * (G1337_settings.boxLength/2 + 3 - 4)
-            local boxPos = root.Position + forward + Vector3.new(0, yOffset, 0)
-            box.Size = Vector3.new(G1337_settings.boxWidth, 3, G1337_settings.boxLength)
-            box.CFrame = CFrame.lookAt(boxPos, boxPos + root.CFrame.LookVector * 100)
-            local relative = myPos - box.Position
-            local localSpace = box.CFrame:VectorToObjectSpace(relative)
-            local half = box.Size / 2
-            local inside = math.abs(localSpace.X) <= half.X and math.abs(localSpace.Y) <= half.Y and math.abs(localSpace.Z) <= half.Z
-            G1337_inBox[killerName] = inside
-            box.Color = (inside and (not G1337_settings.wallCheck or los)) and Color3.new(0,1,0) or Color3.new(1,0,0)
-        end
-        end -- close else (root exists)
-    end
-end
-
-local function G1337_UpdatePunchESP()
-    if not getgenv().AutoPunch.ShowRange then
-        if G1337_PunchSphere then G1337_PunchSphere:Destroy() G1337_PunchSphere = nil end
-        return
-    end
-    local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-    if not hrp then return end
-    if not G1337_PunchSphere then
-        G1337_PunchSphere = Instance.new("CylinderHandleAdornment")
-        G1337_PunchSphere.Name = "G1337_PunchRange"
-        G1337_PunchSphere.Adornee = hrp
-        G1337_PunchSphere.Color3 = Color3.fromRGB(255, 0, 100)
-        G1337_PunchSphere.Transparency = 0.6
-        G1337_PunchSphere.AlwaysOnTop = true
-        G1337_PunchSphere.ZIndex = 10
-        G1337_PunchSphere.Height = 0.1
-        G1337_PunchSphere.CFrame = CFrame.Angles(math.rad(90), 0, 0)
-        G1337_PunchSphere.Parent = hrp
-    end
-    G1337_PunchSphere.Radius = getgenv().AutoPunch.Range / 1.5
-end
-
-RunService.Heartbeat:Connect(function()
-    G1337_updateESP()
-    G1337_UpdatePunchESP()
-    if not G1337_killersFolder then return end
-    if getgenv().AutoPunch.Enabled then
-        local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-        if hrp then
-            local charges = LocalPlayer.PlayerGui:FindFirstChild("MainUI")
-                and LocalPlayer.PlayerGui.MainUI:FindFirstChild("AbilityContainer")
-                and LocalPlayer.PlayerGui.MainUI.AbilityContainer:FindFirstChild("Punch")
-                and LocalPlayer.PlayerGui.MainUI.AbilityContainer.Punch:FindFirstChild("Charges")
-            if charges and charges.Text ~= "0" then
-                for _, name in ipairs(G1337_killersList) do
-                    local killer = G1337_killersFolder:FindFirstChild(name)
-                    local khrp = killer and killer:FindFirstChild("HumanoidRootPart")
-                    if khrp and (khrp.Position - hrp.Position).Magnitude <= getgenv().AutoPunch.Range then
-                        G1337_remote:FireServer("UseActorAbility", {"Punch"})
-                        if getgenv().AutoPunch.TrueDash then G1337_TrueDash() end
-                        break
-                    end
-                end
-            end
-        end
-    end
-    if not G1337_settings.hd or not G1337_canUseBlock() then return end
-    if not LocalPlayer.Character or not LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then return end
-    local myPos = LocalPlayer.Character.HumanoidRootPart.Position
-    for _, killerName in ipairs(G1337_killersList) do
-        local killer = G1337_killersFolder:FindFirstChild(killerName)
-        if killer then
-            local root = killer:FindFirstChild("HumanoidRootPart")
-            local head = killer:FindFirstChild("Head")
-            if root and head then
-                local dist = (myPos - root.Position).Magnitude
-                local facingOk = not G1337_settings.onlyLooking or head.CFrame.LookVector:Dot((myPos - head.Position).Unit) >= 0.5
-                if dist <= G1337_settings.sphereRange + 20 and facingOk then
-                    local los = G1337_hasLos[killerName] or G1337_hasLineOfSight(root)
-                    local inRange = G1337_inSphere[killerName] or dist <= G1337_settings.sphereRange
-                    local inCustomBox = G1337_inBox[killerName] or false
-                    local inDangerZone = (G1337_settings.sphereEsp and inRange and (not G1337_settings.wallCheck or los)) or
-                                         (G1337_settings.customEsp and inCustomBox and (not G1337_settings.wallCheck or los)) or
-                                         (not G1337_settings.sphereEsp and not G1337_settings.customEsp and inRange and (not G1337_settings.wallCheck or los))
-                    if inDangerZone then
-                        local now = os.clock()
-                        for _, sound in pairs(killer:GetDescendants()) do
-                            if sound:IsA("Sound") and sound.Playing then
-                                local id = sound.SoundId:match("%d+") or ""
-                                if killerName == "1x1x1x1" and id == G1337_special1x1Sound then
-                                    if not G1337_lastSoundTime[id] or now - G1337_lastSoundTime[id] > 1 then
-                                        G1337_lastSoundTime[id] = now
-                                        G1337_show1x1Advice(root)
-                                        task.spawn(function()
-                                            task.wait(0.65 + math.random()/10)
-                                            if G1337_settings.hd and G1337_canUseBlock() then G1337_doHDPull(root.Position) end
-                                        end)
-                                    end
-                                    break
-                                end
-                                if G1337_attackSoundIds[id] and (not G1337_lastSoundTime[id] or now - G1337_lastSoundTime[id] > 0.2) then
-                                    G1337_lastSoundTime[id] = now
-                                    task.spawn(function()
-                                        task.wait(0.008 + math.random()/100)
-                                        if G1337_settings.hd and G1337_canUseBlock() then G1337_doHDPull(root.Position) end
-                                    end)
-                                    break
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-end)
-
-GUEST1337.settings = G1337_settings
-
--- ── 界面（中文标题，回调与原版一一对应）──────────────────────
--- 旧版 FlexSaken 自动格挡已被新版「格挡」引擎替换，这里只保留一个总开关
-local secGBlock = tabGuest1337:Section({ Title = "Guest1337", Opened = true })
-
-local g1337ViaBlk = false
-secGBlock:Toggle({ Title = "Guest1337", Type = "Checkbox", Flag = "g1337AutoBlock", Default = false,
-    Description = "开启后直接使用「格挡」页签的新版自动格挡引擎（角色=Guest1337）",
-    Callback = function(v)
-        if not (BLK and BLK.apply) then return end
-        if v then
-            g1337ViaBlk = true
-            pcall(BLK.apply["blkChar"], "Guest1337")
-            pcall(BLK.apply["blkAuto"], true)
-            if win and win.Flags then
-                win.Flags.blkAuto = true
-                win.Flags.blkChar = "Guest1337"
-            end
-        elseif g1337ViaBlk then
-            g1337ViaBlk = false
-            pcall(BLK.apply["blkAuto"], false)
-            if win and win.Flags then win.Flags.blkAuto = false end
-        end
-    end })
-
-local secGPunch = tabGuest1337:Section({ Title = "自动拳击", Opened = true })
-
-secGPunch:Toggle({ Title = "拳击自瞄（锁定杀手）", Type = "Checkbox", Flag = "g1337PunchAimbot", Default = true,
-    Callback = function(v) pcall(function() getgenv().PunchAimbot.Enabled = v end) end })
-
-secGPunch:Dropdown({ Title = "瞄准模式", Flag = "g1337AimMode",
-    Values = { "摄像机（平滑）", "根部件（瞬间）" }, Value = "摄像机（平滑）",
-    Callback = function(o)
-        pcall(function()
-            local s = type(o) == "table" and o[1] or o
-            getgenv().PunchAimbot.Mode = (tostring(s):find("摄像机") and "Camera" or "RootPart")
-        end)
-    end })
-
-secGPunch:Slider({ Title = "平滑度", Flag = "g1337Smoothness", Step = 1, Value = { Min = 1, Max = 100, Default = 14 },
-    Callback = function(v) pcall(function() getgenv().PunchAimbot.Smoothness = v / 100 end) end })
-
-secGPunch:Slider({ Title = "预判", Flag = "g1337Prediction", Step = 1, Value = { Min = 0, Max = 50, Default = 14 },
-    Callback = function(v) pcall(function() getgenv().PunchAimbot.Prediction = v / 100 end) end })
-
-secGPunch:Toggle({ Title = "自动拳击（对杀手连续出拳）", Type = "Checkbox", Flag = "g1337AutoPunch", Default = false,
-    Callback = function(v) pcall(function() getgenv().AutoPunch.Enabled = v end) end })
-
-secGPunch:Toggle({ Title = "真实冲刺拳", Type = "Checkbox", Flag = "g1337TrueDash", Default = false,
-    Callback = function(v) pcall(function() getgenv().AutoPunch.TrueDash = v end) end })
-
-secGPunch:Toggle({ Title = "显示拳击范围", Type = "Checkbox", Flag = "g1337ShowRange", Default = false,
-    Callback = function(v) pcall(function() getgenv().AutoPunch.ShowRange = v end) end })
-
-secGPunch:Slider({ Title = "自动拳击范围（studs）", Flag = "g1337Range", Step = 1, Value = { Min = 10, Max = 120, Default = 50 },
-    Callback = function(v) pcall(function() getgenv().AutoPunch.Range = v end) end })
-
-local secGHD = tabGuest1337:Section({ Title = "HD 拖拽", Opened = true })
-
-secGHD:Toggle({ Title = "启用 HD 拖拽", Type = "Checkbox", Flag = "g1337Hd", Default = false,
-    Callback = function(v) pcall(function() G1337_settings.hd = v end) end })
-
-secGHD:Slider({ Title = "HD 速度", Flag = "g1337HdSpeed", Step = 1, Value = { Min = 1, Max = 20, Default = 12 },
-    Callback = function(v) pcall(function() G1337_settings.hdSpeed = v end) end })
-
-local secGSphere = tabGuest1337:Section({ Title = "球体 ESP", Opened = false })
-
-secGSphere:Slider({ Title = "范围（studs）", Flag = "g1337SphereRange", Step = 1, Value = { Min = 5, Max = 50, Default = 11 },
-    Callback = function(v) pcall(function() G1337_settings.sphereRange = v end) end })
-
-secGSphere:Toggle({ Title = "球体 ESP", Type = "Checkbox", Flag = "g1337SphereEsp", Default = false,
-    Callback = function(v)
-        pcall(function()
-            G1337_settings.sphereEsp = v
-            if not v then for _, s in pairs(G1337_spheres) do pcall(function() s:Destroy() end) end G1337_spheres = {} end
-        end)
-    end })
-
-local secGBox = tabGuest1337:Section({ Title = "自定义方框 ESP", Opened = false })
-
-secGBox:Toggle({ Title = "自定义 ESP", Type = "Checkbox", Flag = "g1337CustomEsp", Default = false,
-    Callback = function(v)
-        pcall(function()
-            G1337_settings.customEsp = v
-            if not v then for _, b in pairs(G1337_boxes) do pcall(function() b:Destroy() end) end G1337_boxes = {} end
-        end)
-    end })
-
-secGBox:Slider({ Title = "长度（studs）", Flag = "g1337BoxLength", Step = 1, Value = { Min = 1, Max = 50, Default = 15 },
-    Callback = function(v) pcall(function() G1337_settings.boxLength = v end) end })
-
-secGBox:Slider({ Title = "宽度（studs）", Flag = "g1337BoxWidth", Step = 1, Value = { Min = 1, Max = 50, Default = 6 },
-    Callback = function(v) pcall(function() G1337_settings.boxWidth = v end) end })
-
-end -- tabGuest1337
-
 -- ============================================================
 -- VEERONICA TAB（FlexSaken 原版实现）
 -- ============================================================
@@ -8337,8 +7970,9 @@ task.spawn(function()
 end)
 
 -- ── UI Controls ──────────────────────────────────────────────
-secTwoTime:Toggle({ Title = "自动背刺", Type = "Checkbox", Flag = "ttEnabled", Default = false,
-    Callback = function(v) tt_enabled = v end })
+local ttFloatRefresh
+local tt_toggleObj = secTwoTime:Toggle({ Title = "自动背刺", Type = "Checkbox", Flag = "ttEnabled", Default = false,
+    Callback = function(v) tt_enabled = v; if ttFloatRefresh then pcall(ttFloatRefresh) end end })
 
 secTwoTime:Toggle({ Title = "背刺时自动出刀", Type = "Checkbox", Flag = "ttDaggerEnabled", Default = false,
     Callback = function(v) tt_daggerEnabled = v end })
@@ -8377,6 +8011,125 @@ secTwoTime:Slider({ Title = "瞄准吸附延迟（秒）", Flag = "ttAimSnapDela
     Value = { Min = 0.00, Max = 0.30, Default = tt_AIM_SNAP_DELAY },
     Callback = function(v) tt_AIM_SNAP_DELAY = v end })
 
+-- ── 悬浮背刺按钮（可拖动，脱离面板）────────────────────────
+local secTTFloat = tabTwoTime:Section({ Title = "悬浮按钮", Opened = true })
+
+local tt_floatGui, tt_floatBtn
+local function ttFloatText() return tt_enabled and "BACKSTAB ON" or "BACKSTAB OFF" end
+ttFloatRefresh = function()
+    if tt_floatBtn and tt_floatBtn.Parent then tt_floatBtn.Text = ttFloatText() end
+end
+local function ttDestroyFloat()
+    if tt_floatGui then pcall(function() tt_floatGui:Destroy() end) end
+    tt_floatGui, tt_floatBtn = nil, nil
+end
+local function ttCreateFloat()
+    if tt_floatGui and tt_floatGui.Parent then ttFloatRefresh(); return end
+    local pg = lp:WaitForChild("PlayerGui")
+    local old = pg:FindFirstChild("TT_BackstabFloat")
+    if old then pcall(function() old:Destroy() end) end
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "TT_BackstabFloat"
+    sg.ResetOnSpawn = false
+    sg.IgnoreGuiInset = true
+    sg.DisplayOrder = 999
+    sg.Parent = pg
+    tt_floatGui = sg
+
+    local btn = Instance.new("TextButton")
+    btn.Name = "BackstabToggle"
+    btn.Size = UDim2.new(0, 108, 0, 30)
+    btn.Position = UDim2.new(1, -124, 0, 120)
+    btn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    btn.BackgroundTransparency = 0.1
+    btn.BorderSizePixel = 0
+    btn.Text = ttFloatText()
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 12
+    btn.Font = Enum.Font.GothamBold
+    btn.AutoButtonColor = false
+    btn.Active = true
+    btn.Parent = sg
+    tt_floatBtn = btn
+
+    local corner = Instance.new("UICorner"); corner.CornerRadius = UDim.new(0, 8); corner.Parent = btn
+    local stroke = Instance.new("UIStroke")
+    stroke.Thickness = 1.5
+    stroke.Color = Color3.fromRGB(235, 60, 60)
+    stroke.Transparency = 0.25
+    stroke.Parent = btn
+
+    local close = Instance.new("TextButton")
+    close.Size = UDim2.new(0, 13, 0, 13)
+    close.Position = UDim2.new(1, -16, 0, 1)
+    close.BackgroundTransparency = 1
+    close.Text = "×"
+    close.TextColor3 = Color3.fromRGB(255, 255, 255)
+    close.TextSize = 12
+    close.Font = Enum.Font.GothamBold
+    close.BorderSizePixel = 0
+    close.Parent = btn
+    close.MouseButton1Click:Connect(function()
+        ttDestroyFloat()
+        if win and win.Flags then win.Flags.ttFloat = false end
+        if TT.syncToggle then pcall(TT.syncToggle, "ttFloat", false) end
+    end)
+
+    local dragging, dragStart, startPos, moved = false, nil, nil, false
+    btn.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true; moved = false
+            dragStart = input.Position; startPos = btn.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    svc.Input.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local d = input.Position - dragStart
+            if d.Magnitude > 4 then moved = true end
+            btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+        end
+    end)
+    btn.MouseButton1Click:Connect(function()
+        if moved then return end
+        tt_enabled = not tt_enabled
+        ttFloatRefresh()
+        if win and win.Flags then win.Flags.ttEnabled = tt_enabled end
+        if tt_toggleObj then
+            pcall(function()
+                if type(tt_toggleObj.SetValue) == "function" then tt_toggleObj:SetValue(tt_enabled)
+                elseif type(tt_toggleObj.Set) == "function" then tt_toggleObj:Set(tt_enabled) end
+            end)
+        end
+    end)
+end
+
+local function ttFloatShow(v)
+    if v then ttCreateFloat() else ttDestroyFloat() end
+end
+
+TT.floatShow = ttFloatShow
+TT.objs = TT.objs or {}
+TT.objs.ttFloat = secTTFloat:Toggle({
+    Title = "悬浮背刺按钮",
+    Description = "屏幕上显示一个可拖动的 BACKSTAB 开关（脱离面板）",
+    Type = "Checkbox",
+    Flag = "ttFloat",
+    Default = false,
+    Callback = function(v) pcall(ttFloatShow, v and true or false) end
+})
+TT.syncToggle = function(flag, v)
+    if flag ~= "ttFloat" then return end
+    local o = TT.objs and TT.objs.ttFloat
+    if not o then return end
+    pcall(function()
+        if type(o.SetValue) == "function" then o:SetValue(v and true or false)
+        elseif type(o.Set) == "function" then o:Set(v and true or false) end
+    end)
+end
+
 -- ── 配置恢复入口（状态变量是 do 块内的 local，必须在这里赋值）──
 TT.applyFlags = function(F)
     if type(F) ~= "table" then return end
@@ -8399,6 +8152,8 @@ TT.applyFlags = function(F)
     end
     if F.ttDaggerEnabled ~= nil then tt_daggerEnabled = F.ttDaggerEnabled and true or false end
     if F.ttEnabled ~= nil then tt_enabled = F.ttEnabled and true or false end
+    if F.ttFloat ~= nil then pcall(ttFloatShow, F.ttFloat and true or false) end
+    pcall(ttFloatRefresh)
 end
 
 local secLegacyMS4 = tabTwoTime:Section({ Title = "旧版里程碑IV TwoTime", Opened = true })
@@ -8835,9 +8590,9 @@ secConfigShare:Button({
             local ok,e = pcall(function()
                 local raw = readfile(CONFIG_PATH)
                 setclipboard("v1prw_full:"..b64Encode(raw))
-                print("[betrayalhub] Config copied!")
+                print("[BetrayalHub3.0] Config copied!")
             end)
-            if not ok then print("[betrayalhub] Copy failed: "..tostring(e)) end
+            if not ok then print("[BetrayalHub3.0] Copy failed: "..tostring(e)) end
         end)
     end
 })
@@ -8856,7 +8611,7 @@ secConfigShare:Button({
     Icon = "download",
     Callback = function()
         pcall(function()
-            if importStr == "" then print("[betrayalhub] Paste a config string first"); return end
+            if importStr == "" then print("[BetrayalHub3.0] Paste a config string first"); return end
             if importStr:match("^v1prw_full:") then
                 local ok,e = pcall(function()
                     local d = b64Decode(importStr:sub(12))
@@ -8864,9 +8619,9 @@ secConfigShare:Button({
                     v1prConfig:Load()
                     applyConfigFromFlags()
                 end)
-                if ok then print("[betrayalhub] Config loaded!") else print("[betrayalhub] Load failed: "..tostring(e)) end
+                if ok then print("[BetrayalHub3.0] Config loaded!") else print("[BetrayalHub3.0] Load failed: "..tostring(e)) end
             else
-                print("[betrayalhub] Must start with v1prw_full:")
+                print("[BetrayalHub3.0] Must start with v1prw_full:")
             end
         end)
     end
@@ -8875,7 +8630,7 @@ secConfigShare:Button({
 secConfigShare:Button({
     Title = "💾 保存配置",
     Icon = "save",
-    Callback = function() pcall(function() v1prConfig:Save(); print("[betrayalhub] Config saved") end) end
+    Callback = function() pcall(function() v1prConfig:Save(); print("[BetrayalHub3.0] Config saved") end) end
 })
 
 -- ============================================================
@@ -8886,7 +8641,7 @@ function applyConfigFromFlags()
     pcall(function()
         task.wait(0.5)
         if not (win and win.Flags) then return end
-        print("[betrayalhub] Applying config flags...")
+        print("[BetrayalHub3.0] Applying config flags...")
         
         if win.Flags.spoofActive ~= nil then spoofActive=win.Flags.spoofActive; if spoofActive then spoofStart() else spoofStop() end end
         if win.Flags.chatForceEnabled ~= nil then chatForceEnabled=win.Flags.chatForceEnabled; if chatForceConn then chatForceConn:Disconnect(); chatForceConn=nil end; if chatForceEnabled then enforceChatOn(); chatForceConn=svc.Run.Heartbeat:Connect(enforceChatOn) end end
@@ -8956,34 +8711,6 @@ function applyConfigFromFlags()
         if win.Flags.plasmaEnabled ~= nil then plasma_enabled=win.Flags.plasmaEnabled end
         if type(win.Flags.plasmaPrediction)=="number" then plasma_prediction=win.Flags.plasmaPrediction end
         if type(win.Flags.plasmaAimOffset)=="number" then plasma_aimOffset=win.Flags.plasmaAimOffset end
-        if GUEST1337.settings then
-            local g = GUEST1337.settings
-            -- g1337AutoBlock 已由新版格挡引擎（blkAuto/blkChar）接管
-            if win.Flags.g1337OnlyLooking ~= nil then g.onlyLooking = win.Flags.g1337OnlyLooking end
-            if win.Flags.g1337WallCheck ~= nil then g.wallCheck = win.Flags.g1337WallCheck end
-            if win.Flags.g1337Hd ~= nil then g.hd = win.Flags.g1337Hd end
-            if type(win.Flags.g1337HdSpeed) == "number" then g.hdSpeed = win.Flags.g1337HdSpeed end
-            if type(win.Flags.g1337SphereRange) == "number" then g.sphereRange = win.Flags.g1337SphereRange end
-            if win.Flags.g1337SphereEsp ~= nil then g.sphereEsp = win.Flags.g1337SphereEsp end
-            if win.Flags.g1337CustomEsp ~= nil then g.customEsp = win.Flags.g1337CustomEsp end
-            if type(win.Flags.g1337BoxLength) == "number" then g.boxLength = win.Flags.g1337BoxLength end
-            if type(win.Flags.g1337BoxWidth) == "number" then g.boxWidth = win.Flags.g1337BoxWidth end
-        end
-        if getgenv().PunchAimbot then
-            if win.Flags.g1337PunchAimbot ~= nil then getgenv().PunchAimbot.Enabled = win.Flags.g1337PunchAimbot end
-            if win.Flags.g1337AimMode ~= nil then
-                local _m = type(win.Flags.g1337AimMode) == "table" and win.Flags.g1337AimMode[1] or win.Flags.g1337AimMode
-                getgenv().PunchAimbot.Mode = (tostring(_m):find("摄像机") and "Camera" or "RootPart")
-            end
-            if type(win.Flags.g1337Smoothness) == "number" then getgenv().PunchAimbot.Smoothness = win.Flags.g1337Smoothness / 100 end
-            if type(win.Flags.g1337Prediction) == "number" then getgenv().PunchAimbot.Prediction = win.Flags.g1337Prediction / 100 end
-        end
-        if getgenv().AutoPunch then
-            if win.Flags.g1337AutoPunch ~= nil then getgenv().AutoPunch.Enabled = win.Flags.g1337AutoPunch end
-            if win.Flags.g1337TrueDash ~= nil then getgenv().AutoPunch.TrueDash = win.Flags.g1337TrueDash end
-            if win.Flags.g1337ShowRange ~= nil then getgenv().AutoPunch.ShowRange = win.Flags.g1337ShowRange end
-            if type(win.Flags.g1337Range) == "number" then getgenv().AutoPunch.Range = win.Flags.g1337Range end
-        end
         if STATUS.applyFlags then STATUS.applyFlags(win.Flags) end
         if DODGE.applyFlags then DODGE.applyFlags(win.Flags) end
         if NIGHT.applyFlags then NIGHT.applyFlags(win.Flags) end
@@ -8992,7 +8719,7 @@ function applyConfigFromFlags()
         if VEER.applyFlags then VEER.applyFlags(win.Flags) end
         if TT.applyFlags then TT.applyFlags(win.Flags) end
         
-        print("[betrayalhub] All features restored from config!")
+        print("[BetrayalHub3.0] All features restored from config!")
     end)
 end
 
@@ -9005,20 +8732,20 @@ task.spawn(function()
         task.wait(1.5)
         pcall(function() v1prConfig:Load() end)
         task.defer(function()
-            print("[betrayalhub] Syncing flags...")
-            if win and win.Flags then applyConfigFromFlags() else print("[betrayalhub] win.Flags not yet available") end
+            print("[BetrayalHub3.0] Syncing flags...")
+            if win and win.Flags then applyConfigFromFlags() else print("[BetrayalHub3.0] win.Flags not yet available") end
         end)
     end)
 end)
 
-print("[betrayalhub] Loaded successfully")
+print("[BetrayalHub3.0] Loaded successfully")
 
 end) -- End of main pcall
 
 -- Error handling
 if not success then
     local errMsg = tostring(err)
-    warn("BetrayalHub failed to load: " .. errMsg)
-    print("BetrayalHub encountered an error: " .. errMsg)
+    warn("BetrayalHub3.0 failed to load: " .. errMsg)
+    print("BetrayalHub3.0 encountered an error: " .. errMsg)
     flashError(errMsg)
 end
