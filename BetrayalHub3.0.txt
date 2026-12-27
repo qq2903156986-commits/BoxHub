@@ -5255,6 +5255,1945 @@ secJohnDoe:Slider({
     Step = 1,
     Callback = function(v) DODGE.Radius = v end
 })
+-- ============================================================
+-- 格挡 TAB —— 移植自 Forsaken 原版 Block 页签
+-- ============================================================
+
+-- BLK 必须在 do 块外，供配置保存/恢复调用
+local BLK = { apply = {}, keys = {}, keyCbs = {} }
+
+local tabBlock = win:Tab({ Title = "格挡", Icon = "sword" })
+
+do
+-- ── 原版顶层环境别名 ───────────────────────────────────────
+local b = svc.WS
+local c = svc.Players
+local d = svc.RS
+local e = (gethui and gethui()) or (function()
+    local ok, res = pcall(function() return game:GetService("CoreGui") end)
+    return (ok and res) or u:WaitForChild("PlayerGui")
+end)()
+local f = svc.Run
+local k = svc.Input
+local l = game:GetService("Lighting")
+local u = lp
+local v = u:WaitForChild("PlayerGui")
+local x = d:FindFirstChild("Assets") or d:WaitForChild("Assets", 10) or Instance.new("Folder")
+local B = b:FindFirstChild("Players")
+local C = B and B:FindFirstChild("Killers")
+local D = B and B:FindFirstChild("Survivors")
+local A = (function()
+    local ok, res = pcall(function() return d.Modules.Network.Network.RemoteEvent end)
+    if ok and res then return res end
+    ok, res = pcall(function() return d.Modules.Network.RemoteEvent end)
+    if ok and res then return res end
+    return nil
+end)()
+
+-- ── 原版配置表默认值（仅移植页签涉及的字段）──────────────────
+local F = {
+    AutoBlockChance = 100, AutoBlockm1c = false, AutoBlocStuds = 5,
+    NormalFaceCheck = false, GlobalDelay = 0, VisualizeRadius = false,
+    WallCheck = false, VisWallCheck = false, FacingCheck = false, VisFacing = false,
+    AntiSpin = false, VisAntiSpin = false, SpeedPredict = false, SpeedPredictMultiplier = 0.15,
+    OverrideHitboxSizes = false, MobileFakeBlockEnabled = false,
+    AutoPunch = false, AutoPunchStuds = 15, AutoPunch_method = "HumanoidRoot Lock", PunchDelay = 0,
+    AnimCheck = false, AutoParry = false, SuperPunch = false,
+    ChargeControl = false, ChargeAim = false,
+}
+
+-- 杀手列表延迟就绪时刷新（不阻塞加载）
+if not C then
+    task.spawn(function()
+        for _ = 1, 40 do
+            task.wait(1)
+            B = B or b:FindFirstChild("Players")
+            C = C or (B and B:FindFirstChild("Killers"))
+            D = D or (B and B:FindFirstChild("Survivors"))
+            if C then
+                if F.AutoBlockm1c and BLK.apply["blkAuto"] then pcall(BLK.apply["blkAuto"], true) end
+                break
+            end
+        end
+    end)
+end
+
+-- ── 通用工具 ───────────────────────────────────────────────
+local function rbx(cls, props, parent)
+    local inst = Instance.new(cls)
+    if props then
+        for kk, vv in pairs(props) do
+            if kk ~= "Children" and kk ~= "Parent" then pcall(function() inst[kk] = vv end) end
+        end
+        if props.Children then for _, ch in ipairs(props.Children) do pcall(function() ch.Parent = inst end) end end
+    end
+    if parent then inst.Parent = parent end
+    return inst
+end
+
+local blkSoundCbs = {}
+local function blkWire(ctx, inst)
+    if not inst:IsA("Sound") then return end
+    if inst:GetAttribute("__BLK_SFX") then return end
+    inst:SetAttribute("__BLK_SFX", true)
+    local function fire()
+        for i = 1, #blkSoundCbs do pcall(blkSoundCbs[i], inst) end
+    end
+    pcall(function() inst.Played:Connect(fire) end)
+    pcall(function() inst:GetPropertyChangedSignal("IsPlaying"):Connect(function() if inst.IsPlaying then fire() end end) end)
+    if inst.IsPlaying then fire() end
+end
+task.delay(0.5, function()
+    pcall(function()
+        for _, inst in ipairs(b:GetDescendants()) do pcall(blkWire, nil, inst) end
+        b.DescendantAdded:Connect(function(inst) task.defer(function() pcall(blkWire, nil, inst) end) end)
+    end)
+end)
+
+local r = {
+    make = rbx,
+    sounds = { on = function(cb) if type(cb) == "function" then table.insert(blkSoundCbs, cb) end end },
+    disconnectAll = function(list)
+        if type(list) ~= "table" then return end
+        for _, conn in ipairs(list) do pcall(function() if conn and conn.Connected then conn:Disconnect() end end) end
+    end,
+}
+r.Roster = { killers = function()
+    local folder = C
+    if not folder then
+        local p = b:FindFirstChild("Players")
+        folder = (p and p:FindFirstChild("Killers")) or b:FindFirstChild("Killers")
+    end
+    local out = {}
+    if folder then for _, m in ipairs(folder:GetChildren()) do if m:IsA("Model") then out[#out + 1] = m end end end
+    return out
+end }
+
+local function GetMyRoot()
+local ac=u.Character
+return ac and ac:FindFirstChild"HumanoidRootPart"
+end
+
+local function GetMyHumanoid()
+local ac=u.Character
+return ac and ac:FindFirstChildOfClass"Humanoid"
+end
+
+local function SmoothAim(ac,ad,ae,V)
+if V:find"HumanoidRoot"and ac then
+local W=Vector3.new(ad.X-ac.Position.X,0,ad.Z-ac.Position.Z)
+if W.Magnitude>0.01 then
+ac.CFrame=ac.CFrame:Lerp(
+CFrame.lookAt(ac.Position,ac.Position+W.Unit),ae
+)
+end
+end
+if V:find"Camera"then
+local W=workspace.CurrentCamera
+if W then
+W.CFrame=W.CFrame:Lerp(CFrame.lookAt(W.CFrame.Position,ad),ae)
+end
+end
+end
+
+local function FindTarget(opts)
+    opts = opts or {}
+    local root = GetMyRoot()
+    if not root then return nil end
+    local folder = opts.Folder
+    local best, bestD = nil, opts.MaxDist or math.huge
+    if folder then
+        for _, m in ipairs(folder:GetChildren()) do
+            if m:IsA("Model") and m ~= u.Character then
+                local hrp = m:FindFirstChild("HumanoidRootPart")
+                local hum = m:FindFirstChildOfClass("Humanoid")
+                if hrp and (not hum or hum.Health > 0) then
+                    local dist = (hrp.Position - root.Position).Magnitude
+                    if dist <= bestD then best, bestD = m, dist end
+                end
+            end
+        end
+    end
+    return best, bestD
+end
+
+local function FireAbility(ac)
+if not A then return end
+A:FireServer("UseActorAbility",{buffer.fromstring(string.pack("<Bi4",3,#ac)..ac)})
+end
+
+local ac={}
+
+local function createMobileButton(ad)
+if ac[ad.name]then return nil end
+if ad.mobileOnly and not k.TouchEnabled then return nil end
+
+local ae
+local V=r.make("TextButton",{
+Size=ad.size or UDim2.new(0,100,0,40),
+Position=ad.position or UDim2.new(0.5,0,0.6,0),
+BackgroundColor3=ad.backgroundColor3 or Color3.fromRGB(35,170,85),
+BorderColor3=ad.borderColor3 or Color3.fromRGB(255,255,255),
+BorderSizePixel=ad.borderSizePixel or 2,
+Text=ad.text or"BUTTON",
+TextColor3=ad.textColor3 or Color3.fromRGB(255,255,255),
+TextSize=ad.textSize or 17,
+Font=ad.font or Enum.Font.GothamBold,
+Active=true,
+Draggable=ad.draggable~=false,
+})
+
+
+V.BorderSizePixel=0
+r.make("UICorner",{CornerRadius=ad.cornerRadius or UDim.new(1,0)},V)
+r.make("UIStroke",{
+Thickness=ad.strokeThickness or 1,
+Color=ad.borderColor3 or Color3.fromRGB(0,0,0),
+Transparency=ad.strokeTransparency or 0.55,
+},V)
+
+local W=r.make("ScreenGui",{
+Name=ad.name.."Gui",
+Children={V},
+},e)
+
+if ad.showClose~=false then
+
+ae=r.make("TextButton",{
+Size=ad.closeSize or UDim2.new(0,15,0,15),
+Position=ad.closePosition or UDim2.new(1,-28,0,3),
+BackgroundColor3=ad.closeBackgroundColor3 or Color3.fromRGB(0,0,0),
+BackgroundTransparency=ad.closeBackgroundTransparency
+or(ad.closeBackgroundColor3 and 0 or 1),
+Text=ad.closeText or"×",
+TextColor3=ad.closeTextColor3 or Color3.fromRGB(255,255,255),
+TextTransparency=ad.closeTextTransparency or 0.15,
+TextSize=ad.closeTextSize or 16,
+Font=ad.closeFont or Enum.Font.GothamBold,
+BorderSizePixel=0,
+},V)
+r.make("UICorner",{CornerRadius=UDim.new(1,0)},ae)
+end
+
+local function removeButton()
+W:Destroy()
+ac[ad.name]=nil
+if ad.onClose then ad.onClose()end
+end
+
+V.MouseButton1Click:Connect(function()
+if ad.onClick then ad.onClick(V)end
+end)
+if ae then ae.MouseButton1Click:Connect(removeButton)end
+
+ac[ad.name]={
+gui=W,
+button=V,
+closeButton=ae,
+remove=removeButton,
+updateText=function(X)if V then V.Text=X end end
+}
+
+return ac[ad.name]
+end
+
+local ad={}
+
+local function stopUnifiedRotation(ae)
+if ad[ae]then
+ad[ae]:Disconnect()
+ad[ae]=nil
+end
+end
+
+
+local function startUnifiedRotation(ae,V,W)
+stopUnifiedRotation(ae)
+
+local X=(ae=="Shoot")
+local Y=X and 120 or 50
+local Z=X and 0.25 or 0.7
+local _=X and(1.3888888888888888E-2)or 0.35
+
+ad[ae]=f.RenderStepped:Connect(function()
+
+local af=GetMyRoot()
+local ag=workspace.CurrentCamera
+
+if not af or not ag then return end
+
+local ah
+local ai=Y
+local aj=Vector3.zero
+
+if W and W.Parent then
+local ak=W:FindFirstChild"HumanoidRootPart"
+local al=W:FindFirstChildOfClass"Humanoid"
+if ak and al and al.Health>0 then
+local am=(ak.Position-af.Position).Magnitude
+if am<=Y then
+ah,ai=ak,am
+aj=ak.AssemblyLinearVelocity
+end
+end
+end
+
+if not ah then
+for ak,al in ipairs(r.Roster.killers())do
+local am=al:FindFirstChild"HumanoidRootPart"
+if am then
+local an=(am.Position-af.Position).Magnitude
+if an<ai then
+ai=an
+ah=am
+local ao=al:FindFirstChild"Humanoid"
+aj=ao and(ao.MoveDirection*ao.WalkSpeed)
+or am.AssemblyLinearVelocity
+end
+end
+end
+end
+
+if not ah then return end
+
+local ak=ah.Position
+if X then
+ak+=aj*(ai*_)
+else
+ak+=aj*_
+end
+
+local al=ak-af.Position
+local am=Vector3.new(al.X,0,al.Z)
+
+if am.Magnitude>0.001 then
+SmoothAim(af,ak,Z,V)
+end
+end)
+end
+
+-- ── 原版音效/动画 ID 数据表（逐行取自 Forsaken）──────────────
+local ab = {
+TriggerSounds={
+["2101137"]=true,["2920959"]=true,["2920960"]=true,["10548112"]=true,["11998777"]=true,["12222208"]=true,
+["12222225"]=true,["13510352"]=true,["13510737"]=true,["16211041"]=true,["28912774"]=true,
+["30324308"]=true,["30324676"]=true,["75494297"]=true,["94255248"]=true,["95309366"]=true,
+["106017333"]=true,["106018135"]=true,["114488148"]=true,["135436314"]=true,["144352131"]=true,
+["201858045"]=true,["255661850"]=true,["281454991"]=true,["609342351"]=true,["1841352055"]=true,
+["2573860412"]=true,["2814355346"]=true,["4550018759"]=true,["5569523548"]=true,["7130144078"]=true,
+["9113764330"]=true,["9120888847"]=true,["13471740561"]=true,["70515275728954"]=true,
+["72923241152219"]=true,["72985187238486"]=true,["73208998702270"]=true,["73908019523515"]=true,
+["74027282199279"]=true,["75550563824812"]=true,["75926477061694"]=true,["78809856001660"]=true,
+["78855728194221"]=true,["79269110094848"]=true,["80188965454763"]=true,["80521472651047"]=true,
+["81714228693719"]=true,["81976396729343"]=true,["82344819603836"]=true,["82607736433552"]=true,
+["83161312898155"]=true,["83851356262523"]=true,["84172802649046"]=true,["84562159188580"]=true,
+["84585359530677"]=true,["84922289402763"]=true,["85569373455776"]=true,["86710781315432"]=true,
+["86849765023583"]=true,["87520501554781"]=true,["87853956205128"]=true,["88867327986977"]=true,
+["89213259431094"]=true,["90604236361267"]=true,["91350718869204"]=true,["91730605416216"]=true,
+["91806165777904"]=true,["91810464218576"]=true,["91830732867282"]=true,["92457816469481"]=true,
+["92590100527243"]=true,["93431367348802"]=true,["93635625434679"]=true,["93728378684947"]=true,
+["94000149909367"]=true,["94037522864991"]=true,["94081182837305"]=true,["94193744975599"]=true,
+["94245829151472"]=true,["94761132179514"]=true,["94828582890998"]=true,["95606102752011"]=true,
+["96032371062643"]=true,["96126049446192"]=true,["96613422051802"]=true,["97643703791119"]=true,
+["98436948271885"]=true,["98732141250384"]=true,["99100240941590"]=true,["99820161736138"]=true,
+["100129666722695"]=true,["100184164753080"]=true,["100918679787313"]=true,["101272797482043"]=true,
+["101426617666810"]=true,["102923788301986"]=true,["102973283653509"]=true,["103466987299139"]=true,
+["104483411955928"]=true,["104632327472742"]=true,["104679534209752"]=true,["105249054918623"]=true,
+["105672204101145"]=true,["105937652127383"]=true,["106799417603219"]=true,["106917603358704"]=true,
+["106962186426987"]=true,["107161401337422"]=true,["107247796545928"]=true,["108904019076297"]=true,
+["109783473904542"]=true,["109931874166612"]=true,["109995168389155"]=true,["110846260354285"]=true,
+["111910850942168"]=true,["112970442457481"]=true,["113031708248404"]=true,["113049449390795"]=true,
+["114294293966030"]=true,["114486446625838"]=true,["115209727342059"]=true,["115250074851808"]=true,
+["115267992424648"]=true,["115628477888204"]=true,["115877419084531"]=true,["116900970230089"]=true,
+["117587689359268"]=true,["118234760889759"]=true,["118461018666976"]=true,["119184708937957"]=true,
+["120347530535485"]=true,["121120408563206"]=true,["121165596165296"]=true,["121408235694828"]=true,
+["121717335514560"]=true,["121819256331077"]=true,["122560631718612"]=true,["123142632470371"]=true,
+["123345885369840"]=true,["123419384803000"]=true,["124068414067276"]=true,["126148590076746"]=true,
+["126570676614497"]=true,["126620220725231"]=true,["127306124223541"]=true,["127324570265084"]=true,
+["127777649118195"]=true,["128341680969970"]=true,["129056897019350"]=true,["129521236287349"]=true,
+["129627626733330"]=true,["130041116394309"]=true,["130861167011358"]=true,["131165497026328"]=true,
+["131366605594280"]=true,["131523151782623"]=true,["132596270805754"]=true,["132711300701696"]=true,
+["133398613783505"]=true,["134759930605040"]=true,["134932463887703"]=true,["134934437342335"]=true,
+["134944482196784"]=true,["135329468163458"]=true,["136678670049060"]=true,["137985729278304"]=true,
+["138359093378734"]=true,["139012439429121"]=true,["139602373961082"]=true,["139687980190184"]=true,
+["139977659461120"]=true
+},
+ChanceSounds={
+["2101137"]=true,["2920959"]=true,["2920960"]=true,["13510352"]=true,["13510737"]=true,["16211041"]=true,
+["28912774"]=true,["30324308"]=true,["30324676"]=true,["75494297"]=true,["94255248"]=true,
+["95309366"]=true,["106017333"]=true,["106018135"]=true,["114488148"]=true,["201858045"]=true,
+["281454991"]=true,["1841352055"]=true,["2814355346"]=true,["70515275728954"]=true,
+["72923241152219"]=true,["72985187238486"]=true,["73208998702270"]=true,["74027282199279"]=true,
+["78809856001660"]=true,["78855728194221"]=true,["80188965454763"]=true,["80521472651047"]=true,
+["82344819603836"]=true,["84585359530677"]=true,["86849765023583"]=true,["89213259431094"]=true,
+["91350718869204"]=true,["92590100527243"]=true,["93431367348802"]=true,["93728378684947"]=true,
+["94000149909367"]=true,["94081182837305"]=true,["94193744975599"]=true,["94828582890998"]=true,
+["95606102752011"]=true,["96613422051802"]=true,["98732141250384"]=true,["101272797482043"]=true,
+["103466987299139"]=true,["105249054918623"]=true,["105672204101145"]=true,["106917603358704"]=true,
+["107247796545928"]=true,["110846260354285"]=true,["111910850942168"]=true,["112970442457481"]=true,
+["115209727342059"]=true,["115250074851808"]=true,["115628477888204"]=true,["118461018666976"]=true,
+["119184708937957"]=true,["120347530535485"]=true,["121120408563206"]=true,["121165596165296"]=true,
+["121408235694828"]=true,["123345885369840"]=true,["128341680969970"]=true,["129627626733330"]=true,
+["130861167011358"]=true,["131165497026328"]=true,["131366605594280"]=true,["132711300701696"]=true,
+["134934437342335"]=true,["134944482196784"]=true,["135329468163458"]=true,["138359093378734"]=true,
+["139012439429121"]=true,["139687980190184"]=true
+},
+GuestPunchAnim={
+["71190646367497"]=true,["72007882634344"]=true,["72685103823181"]=true,["78440860685556"]=true,
+["78914748654581"]=true,["81905101227053"]=true,["82137285150006"]=true,["86096387000557"]=true,
+["86709774283672"]=true,["87259391926321"]=true,["87716278630738"]=true,["91794561199608"]=true,
+["91831017187876"]=true,["99422325754526"]=true,["108807732150251"]=true,["108911997126897"]=true,
+["111270184603402"]=true,["113936304594883"]=true,["116427323741607"]=true,["119850211147676"]=true,
+["127786484164408"]=true,["129843313690921"]=true,["132010205222516"]=true,["136007065400978"]=true,
+["138040001965654"]=true,["138936949998619"]=true,["140703210927645"]=true
+},
+GuestBlockAnim={
+["72182155407310"]=true,["72722244508749"]=true,["82036084568393"]=true,["82605295530067"]=true,
+["84170427362863"]=true,["88287038085804"]=true,["88557287105521"]=true,["90970641235403"]=true,
+["95802026624883"]=true,["96959123077498"]=true,["98105697395689"]=true,["100926346851492"]=true,
+["102517104852347"]=true,["105066006205246"]=true,["113899931890882"]=true,["115706752305794"]=true,
+["115833938656309"]=true,["120748030255574"]=true,["123548100869928"]=true,["127040663332045"]=true,
+["133292581373127"]=true,["138407964761603"]=true,["140671644163156"]=true
+},
+AutoBlockTriggerSounds={
+["12222208"]=true,["12222216"]=true,["18511965048"]=true,["70739368096233"]=true,["71540342629726"]=true,
+["71805956520207"]=true,["72085713525541"]=true,["73662192846371"]=true,["74809026448465"]=true,
+["74842815979546"]=true,["75330693422988"]=true,["76947990534483"]=true,["77649238882198"]=true,
+["79391273191671"]=true,["79612713897495"]=true,["79980897195554"]=true,["80516583309685"]=true,
+["82221759983649"]=true,["82843272472677"]=true,["84307400688050"]=true,["85853080745515"]=true,
+["86174610237192"]=true,["86506028049034"]=true,["88589682639517"]=true,["89004992452376"]=true,
+["92869747208256"]=true,["93299090238530"]=true,["94273783714662"]=true,["94317217837143"]=true,
+["94632255644411"]=true,["95079963655241"]=true,["95863147467940"]=true,["96117920303138"]=true,
+["96594507550917"]=true,["98111231282218"]=true,["98600991096253"]=true,["98675142200448"]=true,
+["98733709078792"]=true,["98742773509325"]=true,["98866992038428"]=true,["99215225043220"]=true,
+["99518635880497"]=true,["99856718263455"]=true,["99918466107008"]=true,["100600301396617"]=true,
+["101199185291628"]=true,["101553872555606"]=true,["101698569375359"]=true,["102228729296384"]=true,
+["103826484380040"]=true,["104910828105172"]=true,["105204810054381"]=true,["105207247877248"]=true,
+["105516183226360"]=true,["105840448036441"]=true,["106158528129072"]=true,["106836941416453"]=true,
+["107444859834748"]=true,["108360420637223"]=true,["108610718831698"]=true,["108651070773439"]=true,
+["108907358619313"]=true,["109348678063422"]=true,["109570290393196"]=true,["111295935549452"]=true,
+["112395455254818"]=true,["112809109188560"]=true,["113055337526374"]=true,["113413858159336"]=true,
+["114481520550129"]=true,["114742322778642"]=true,["115026634746636"]=true,["115343460993527"]=true,
+["115678417928765"]=true,["116468089135195"]=true,["116581754553533"]=true,["117173212095661"]=true,
+["117231507259853"]=true,["118562842802948"]=true,["119089145505438"]=true,["119583605486352"]=true,
+["119664480754070"]=true,["119942598489800"]=true,["120749612844426"]=true,["121954639447247"]=true,
+["122398404613193"]=true,["123497933758952"]=true,["123835423223220"]=true,["123923371062204"]=true,
+["124234993291213"]=true,["124903763333174"]=true,["125213046326879"]=true,["127557531826290"]=true,
+["128195973631079"]=true,["128367348686124"]=true,["128856426573270"]=true,["129470820563257"]=true,
+["130896140725074"]=true,["131123355704017"]=true,["131406927389838"]=true,["132160759837000"]=true,
+["132581672170205"]=true,["133709029886490"]=true,["134705430751723"]=true,["135041815780073"]=true,
+["135256560060972"]=true,["135319730390518"]=true,["136323728355613"]=true,["137809737339569"]=true,
+["138047522440301"]=true,["138663185915559"]=true,["139996647355899"]=true,["140242176732868"]=true,
+["140569956616627"]=true,
+["97400544481590"]=true,["117759215722948"]=true,["84422947129335"]=true,["138122884077430"]=true,["83314730779276"]=true
+},
+}
+
+-- ── UI 适配层：把原版 am:AddXxx 映射到本脚本控件 ─────────────
+local BLK_UI = {
+    ["Block Mode"] = { "格挡模式", "blkMode" },
+    ["Auto Block Character"] = { "自动格挡角色", "blkChar" },
+    ["Auto block"] = { "自动格挡", "blkAuto" },
+    ["Auto Block Keybind"] = { "自动格挡按键", "blkAutoKey" },
+    ["Visualize Auto Block Radius"] = { "显示格挡半径", "blkVisRadius" },
+    ["Auto block Radius (studs)"] = { "格挡半径（格）", "blkRadius" },
+    ["Normal Mode Face Check"] = { "普通模式正面检测", "blkFaceCheck" },
+    ["Global Auto Block Delay (ms)"] = { "全局格挡延迟（毫秒）", "blkDelay" },
+    ["Fake Block"] = { "假格挡（播放格挡动作）", "blkFake" },
+    ["Fake Block Keybind"] = { "假格挡按键", "blkFakeKey" },
+    ["Mobile Fake Block Button"] = { "手机端假格挡按钮", "blkMobileFake" },
+    ["Speed Predict (Z-Expansion)"] = { "速度预测（Z 轴扩展）", "blkSpeedPredict" },
+    ["Speed Predict Multiplier"] = { "速度预测倍率", "blkSpeedMul" },
+    ["Wall Check"] = { "穿墙检测", "blkWall" },
+    ["Vis Wall Check"] = { "穿墙检测可视化", "blkVisWall" },
+    ["Facing Check"] = { "朝向检测", "blkFacing" },
+    ["Vis Facing Check"] = { "朝向检测可视化", "blkVisFacing" },
+    ["Anti Spin"] = { "反旋转", "blkAntiSpin" },
+    ["Vis Anti Spin"] = { "反旋转可视化", "blkVisAntiSpin" },
+    ["Override Default Sizes"] = { "覆盖默认命中盒尺寸", "blkOverride" },
+    ["Outline Color"] = { "轮廓颜色", "blkOutline" },
+    ["Width (X) - Global"] = { "宽度 X（格）", "blkW" },
+    ["Height (Y) - Global"] = { "高度 Y（格）", "blkH" },
+    ["Length (Z) - Global"] = { "长度 Z（格）", "blkL" },
+    ["Hitbox Dragging Tech"] = { "命中盒拖拽（把杀手拉走）", "blkDrag" },
+    ["Dragging Speed"] = { "拖拽强度", "blkDragSpeed" },
+    ["Start Delay (Seconds)"] = { "拖拽启动延迟（秒）", "blkDragDelay" },
+    ["Aim method"] = { "瞄准方式", "blkAimMethod" },
+    ["Auto Parry"] = { "自动招架", "blkParry" },
+    ["Aim On Punch"] = { "出拳时瞄准", "blkAimOnPunch" },
+    ["Super Punch"] = { "超级拳", "blkSuperPunch" },
+    ["Auto Parry Studs"] = { "招架判定距离", "blkParryStuds" },
+    ["Parry Delay (ms)"] = { "招架延迟（毫秒）", "blkParryDelay" },
+    ["Charge Control"] = { "蓄力控制", "blkChargeCtl" },
+    ["Charge Aim"] = { "蓄力瞄准", "blkChargeAim" },
+    ["Enable Attack Visualizer (Legit)"] = { "攻击可视化（走位提示）", "blkVis" },
+    ["Show Ping Checker"] = { "显示 Ping", "blkPing" },
+}
+
+local BLK_DESC = {
+    ["Block Mode"] = "普通＝按半径自动格挡；反诱饵＝按杀手命中盒格挡",
+    ["Auto Block Character"] = "对 Guest 1337 / 007n7 触发格挡的角色",
+    ["Auto block"] = "杀手攻击瞬间自动格挡",
+    ["Visualize Auto Block Radius"] = "画出格挡半径球",
+    ["Auto block Radius (studs)"] = "格挡生效距离",
+    ["Normal Mode Face Check"] = "只格挡正面来的攻击",
+    ["Global Auto Block Delay (ms)"] = "格挡判定前的额外延迟",
+    ["Fake Block"] = "只播格挡动作，不真格挡",
+    ["Speed Predict (Z-Expansion)"] = "按杀手速度预测 Zone 扩展",
+    ["Speed Predict Multiplier"] = "速度预测强度",
+    ["Wall Check"] = "隔着墙不格挡",
+    ["Wall Check Visualization"] = "画出墙检结果",
+    ["Facing Check"] = "杀手没面向你就不格挡",
+    ["Anti Spin"] = "防旋转判定被绕过",
+    ["Override Default Sizes"] = "自定义命中盒尺寸",
+    ["Outline Color"] = "命中盒轮廓颜色",
+    ["Hitbox Dragging Tech"] = "格挡时把杀手拖走",
+    ["Dragging Speed"] = "拖拽力度",
+    ["Start Delay (Seconds)"] = "格挡动画后延迟多久开始拖拽",
+    ["Auto Parry"] = "自动招架杀手攻击",
+    ["Aim On Punch"] = "出拳时自动对准杀手",
+    ["Super Punch"] = "蓄力前冲拳",
+    ["Auto Parry Studs"] = "招架触发距离",
+    ["Parry Delay (ms)"] = "招架延迟",
+    ["Charge Control"] = "自动蓄力控制",
+    ["Charge Aim"] = "蓄力时自动瞄准",
+    ["Enable Attack Visualizer (Legit)"] = "显示攻击轨迹提示",
+    ["Show Ping Checker"] = "屏幕上显示延迟",
+}
+
+local BLK_OPTS = {
+    ["Block Mode"] = { ["Normal"] = "普通", ["Anti Bait"] = "反诱饵" },
+    ["Aim method"] = { ["HumanoidRoot Lock"] = "锁角色", ["HumanoidRoot Lock + Camera Lock"] = "锁角色 + 摄像机" },
+}
+
+local BLK_SECTIONS = {
+    ["Main Settings"] = "反诱饵保护",
+    ["Anti Bait Protection"] = "命中盒设置",
+    ["HitBox Settings"] = "命中盒拖拽",
+    ["Hitbox Dragging"] = "自动招架",
+    ["Auto Parry"] = "蓄力",
+    ["Charge"] = "其他",
+}
+
+local function blkMeta(name)
+    local m = BLK_UI[name]
+    if m then return m[1], m[2] end
+    return name, "blk_" .. name:gsub("[^%w]+", "_")
+end
+
+local blkSec = tabBlock:Section({ Title = "主要设置", Opened = true })
+local function blkNextSection(title)
+    if title then blkSec = tabBlock:Section({ Title = title, Opened = false }) end
+end
+
+local am = {}
+function am:AddSection(name) blkNextSection(name) end
+function am:AddList(t)
+    if t and BLK_SECTIONS[t.Name] then blkNextSection(BLK_SECTIONS[t.Name]) end
+end
+
+function am:AddToggle(t)
+    local zh, flag = blkMeta(t.Name)
+    local cb = t.Callback
+    local default = t.Default
+    if default == nil then default = t.CurrentValue end
+    local cur = default and true or false
+    local function setv(val)
+        cur = val and true or false
+        pcall(cb, cur)
+    end
+    if blkSec then
+        blkSec:Toggle({
+            Title = zh,
+            Description = BLK_DESC[t.Name],
+            Flag = flag,
+            Default = cur,
+            Callback = function(val) setv(val) end,
+        })
+    end
+    BLK.apply[flag] = setv
+    local proxy = {}
+    proxy.SetState = function(_, val) setv(val) end
+    proxy.Set = proxy.SetState
+    proxy.Toggle = function() setv(not cur) end
+    return proxy
+end
+
+function am:AddDropdown(t)
+    local zh, flag = blkMeta(t.Name)
+    local cb = t.Callback
+    local map = BLK_OPTS[t.Name] or {}
+    local rev = {}
+    local vals = {}
+    for _, opt in ipairs(t.Options or {}) do
+        local disp = map[opt] or opt
+        vals[#vals + 1] = disp
+        rev[disp] = opt
+    end
+    if #vals == 0 then vals = { "-" } end
+    local cur = t.Default and (map[t.Default] or t.Default) or vals[1]
+    local function setv(disp)
+        local en = rev[disp] or disp
+        pcall(cb, en)
+    end
+    if blkSec then
+        blkSec:Dropdown({
+            Title = zh,
+            Description = BLK_DESC[t.Name],
+            Flag = flag,
+            Values = vals,
+            Value = cur,
+            Callback = function(disp) setv(disp) end,
+        })
+    end
+    BLK.apply[flag] = setv
+    return {}
+end
+
+function am:AddSlider(t)
+    local zh, flag = blkMeta(t.Name)
+    local cb = t.Callback
+    local mn = t.Min or 0
+    local mx = t.Max or 100
+    local df = t.Default
+    if df == nil then df = mn end
+    if type(df) == "number" then df = math.clamp(df, mn, mx) end
+    local step = 1
+    if t.Name == "Speed Predict Multiplier" then step = 0.05
+    elseif t.Name == "Dragging Speed" then step = 1
+    elseif t.Name == "Start Delay (Seconds)" then step = 0.1
+    end
+    if blkSec then
+        blkSec:Slider({
+            Title = zh,
+            Flag = flag,
+            Value = { Min = mn, Max = mx, Default = df },
+            Step = step,
+            Callback = function(v) pcall(cb, v) end,
+        })
+    end
+    BLK.apply[flag] = function(v) pcall(cb, v) end
+    return {}
+end
+
+function am:AddButton(t)
+    local zh = select(1, blkMeta(t.Name))
+    if blkSec then
+        blkSec:Button({ Title = zh, Callback = function() pcall(t.Callback) end })
+    end
+end
+
+function am:AddKeybind(t)
+    local zh, flag = blkMeta(t.Name)
+    BLK.keyCbs[t.Name] = t.Callback
+    if blkSec then
+        blkSec:Input({
+            Title = zh .. "（填按键名，如 F）",
+            Flag = flag,
+            Placeholder = "F",
+            CurrentValue = "",
+            Callback = function(txt)
+                if type(txt) ~= "string" then return end
+                local nm = txt:gsub("%s+", ""):upper()
+                BLK.keys[t.Name] = (nm ~= "" and nm) or nil
+            end,
+        })
+    end
+    return {}
+end
+
+local BLK_COLOR = {
+    ["红"] = Color3.new(1, 0, 0),
+    ["橙"] = Color3.fromRGB(255, 140, 0),
+    ["黄"] = Color3.fromRGB(255, 255, 0),
+    ["绿"] = Color3.new(0, 1, 0),
+    ["青"] = Color3.fromRGB(0, 255, 255),
+    ["蓝"] = Color3.new(0, 0, 1),
+    ["紫"] = Color3.fromRGB(160, 0, 255),
+    ["白"] = Color3.new(1, 1, 1),
+}
+local BLK_COLOR_NAMES = { "红", "橙", "黄", "绿", "青", "蓝", "紫", "白" }
+function am:AddColorPicker(t)
+    local zh, flag = blkMeta(t.Name)
+    local cb = t.Callback
+    if blkSec then
+        blkSec:Dropdown({
+            Title = zh,
+            Flag = flag,
+            Values = BLK_COLOR_NAMES,
+            Value = "红",
+            Callback = function(disp)
+                local col = BLK_COLOR[disp]
+                if col then pcall(cb, col) end
+            end,
+        })
+    end
+    BLK.apply[flag] = function(disp)
+        local col = BLK_COLOR[disp] or BLK_COLOR["红"]
+        pcall(cb, col)
+    end
+    return {}
+end
+
+-- 按键监听（原版用 KeyHandler，这里统一用 InputBegan）
+task.spawn(function()
+    pcall(function()
+        svc.Input.InputBegan:Connect(function(input, gp)
+            if gp then return end
+            local nm = input.KeyCode and input.KeyCode.Name or ""
+            for name, cb in pairs(BLK.keyCbs) do
+                local set = BLK.keys[name]
+                if set and nm == set and type(cb) == "function" then pcall(cb) end
+            end
+        end)
+    end)
+end)
+
+-- ────────────────────────────────────────────────────────────
+-- 以下为 Forsaken 原版 Block 页签主体（逐行移植）
+-- ────────────────────────────────────────────────────────────
+
+do
+
+local an,ao,ap,aq,ar,as,at,au,av,aw,ax,ay,az
+do
+local aA="Normal"
+local aB="Guest1337"
+
+ax={
+Noli=Vector3.new(5,7,8),Slasher=Vector3.new(5,7,8),c00lkidd=Vector3.new(5,7,5.5),
+["1x1x1x1"]=Vector3.new(5,7,8),JohnDoe=Vector3.new(5,7,8),Sixer=Vector3.new(5,7,8),
+Nosferatu=Vector3.new(5,7,8),Azure=Vector3.new(5,7,8),
+Stalker=Vector3.new(5,7,8)
+}
+av={Noli=-1.7,Slasher=-2.1,c00lkidd=-0.3,["1x1x1x1"]=-2,JohnDoe=-2.5,Sixer=0,Nosferatu=-2,Stalker=-2}
+ao=Vector3.new(4.5,6,7.5)
+au=Color3.new(1,0,0)local
+
+aC, aD, aE={}, {}, {}
+aw={}
+local aF,aG,aH
+
+local aI,aJ=0.5,120
+
+local aK=RaycastParams.new()
+aK.FilterType=Enum.RaycastFilterType.Exclude
+local aL=OverlapParams.new()
+aL.FilterType=Enum.RaycastFilterType.Include
+local aM=CFrame.new(0,-2.5,0)*CFrame.Angles(0,0,math.rad(90))
+
+ap,aq,as,at=false,false,10,0
+local aN,aO
+ar=nil
+
+local aP=0.55
+local aQ=0.12
+local aR=0.04
+local aS=0.25
+local aT=4
+local aU=0.30
+local aV=14
+local aW=0.35
+local aX=0.30
+local aY=2.0
+local aZ=false
+
+local a_={
+Slasher={["112809109188560"]=true,["102228729296384"]=true},
+}
+
+local a0={
+Slasher={"Slash","EnragedSlash"},
+}
+
+local a1={}
+
+local a2,a3=math.sqrt,math.acos
+local a4=Vector3.new
+
+local a5,a6,V=Color3.new(1,0,0),Color3.new(0,1,0),Color3.new(0,0,1)
+local W=a4(0,1.5,0)
+
+local X,Y=0
+local Z={}
+
+function az(_)
+return _ and tostring(_):match"%d+"
+end
+
+local function fireRemoteBlock()
+FireAbility((aB=="Guest1337")and"Block"or"Clone")
+end
+
+local function GetKillerRootPart(_)
+return _ and(_:FindFirstChild"HumanoidRootPart"or _.PrimaryPart or _:FindFirstChildWhichIsA("BasePart",true))
+end
+
+local function CollectKillerM1AnimIds(_)
+local a7={}
+local a8={}
+local a9=x:FindFirstChild"Killers"
+a9=a9 and a9:FindFirstChild(_)
+if a9 then a8[#a8+1]=a9 end
+local ba=x:FindFirstChild"Skins"
+ba=ba and ba:FindFirstChild"Killers"
+ba=ba and ba:FindFirstChild(_)
+if ba then
+for bb,bc in ipairs(ba:GetChildren())do a8[#a8+1]=bc end
+end
+
+for bb,bc in ipairs(a8)do
+local bd=bc:FindFirstChild"Config"or bc:FindFirstChildWhichIsA"ModuleScript"
+if bd then
+local be,bf=pcall(require,bd)
+if be and type(bf)=="table"and type(bf.Animations)=="table"then
+for bg,bh in ipairs(a0[_])do
+local bi=bf.Animations[bh]
+if type(bi)=="string"and bi:match"%d+"then
+a7[bi:match"%d+"]=true
+elseif type(bi)=="table"then
+for bj,bk in pairs(bi)do
+local bl=type(bk)=="string"and bk:match"%d+"
+if bl then a7[bl]=true end
+end
+end
+end
+end
+end
+end
+return a7
+end
+
+local function StartDragKiller(a7)
+if aq or not a7 or not a7.Parent then return end
+
+local a8=u.Character
+if not a8 then return end
+
+local a9=a8:FindFirstChild"HumanoidRootPart"
+local ba=a8:FindFirstChildOfClass"Humanoid"
+local bb=GetKillerRootPart(a7)
+if not(a9 and ba and bb)then return end
+
+aq=true
+
+local bc=ba.WalkSpeed
+local bd=ba.JumpPower
+local be=ba.PlatformStand
+local bf=ba.AutoRotate
+
+ba.WalkSpeed=0
+ba.JumpPower=0
+ba.PlatformStand=false
+ba.AutoRotate=false
+
+local bg=Instance.new"BodyVelocity"
+bg.MaxForce=a4(1e5,0,1e5)
+bg.Velocity=Vector3.zero
+bg.Parent=a9
+
+local bh
+bh=f.Heartbeat:Connect(function()
+
+if not aq or not(a8 and a8.Parent and a7 and a7.Parent)then
+if bh then bh:Disconnect();bh=nil end
+if bg and bg.Parent then bg:Destroy()end
+if ba and ba.Parent then
+ba.WalkSpeed=bc
+ba.JumpPower=bd
+ba.PlatformStand=be
+ba.AutoRotate=bf
+end
+aq=false
+return
+end
+
+bb=GetKillerRootPart(a7)
+if not bb then aq=false;return end
+
+local bi,bj=a9.Position,bb.Position
+local bk,bl=bj.X-bi.X,bj.Z-bi.Z
+local _=bk*bk+bl*bl
+
+if _>0.0001 then
+local bm=math.sqrt(_)
+bg.Velocity=a4(bk/bm*as,0,bl/bm*as)
+a9.CFrame=CFrame.lookAt(bi,a4(bj.X,bi.Y,bj.Z))
+else
+bg.Velocity=Vector3.zero
+end
+
+if(bj-bi).Magnitude<=2.0 then aq=false end
+end)
+
+task.delay(0.4,function()aq=false end)
+end
+
+local function UpdateAnimatorCache()
+local a7=GetMyHumanoid()
+aO=a7 and a7:FindFirstChildOfClass"Animator"or nil
+end
+
+function ay()
+if ar then ar:Disconnect();ar=nil end
+if aN then aN:Disconnect();aN=nil end
+if not ap then return end
+
+local function OnBlockAnimPlayed(a7)
+if not ap or aq then return end
+local a8=a7.Animation and a7.Animation.AnimationId:match"%d+"
+if a8 and ab.GuestBlockAnim[a8]then
+local a9=FindTarget{Folder=C}
+if a9 then
+task.spawn(function()
+if at>0 then task.wait(at)end
+StartDragKiller(a9)
+end)
+end
+end
+end
+
+local function HookAnimator(a7)
+if aN then aN:Disconnect();aN=nil end
+if a7 then aN=a7.AnimationPlayed:Connect(OnBlockAnimPlayed)end
+end
+
+ar=f.RenderStepped:Connect(function()
+if not ap then return end
+if not aO or not aO:IsDescendantOf(b)then
+UpdateAnimatorCache()
+HookAnimator(aO)
+end
+end)
+
+if not aO or not aO:IsDescendantOf(b)then UpdateAnimatorCache()end
+HookAnimator(aO)
+end
+
+local function GetInitialHitboxSize(a7)
+return F.OverrideHitboxSizes and ao or(ax[a7]or ao)
+end
+
+function an()
+for a7,a8 in pairs(aw)do
+a8:SetAttribute("BaseSize",GetInitialHitboxSize(a7.Name))
+end
+end
+
+local function CreateWallCheckTracer(a7)
+local a8=Instance.new"Part"
+a8.Name="ForsakenWallTracer"
+a8.Anchored,a8.CanCollide,a8.Massless,a8.CastShadow=true,false,true,false
+a8.Material=Enum.Material.Neon
+a8.Color=Color3.new(0,1,0)
+a8.Transparency=1
+a8.Size=Vector3.new(0.05,0.05,1)
+a8.Parent=b:FindFirstChild"Camera"or b
+return a8
+end
+
+local function CreateKillerHitbox(a7,a8)
+if not a8 then return nil end
+local a9=a7:FindFirstChild"ForsakenAttackHitbox"
+if a9 then a9:Destroy()end
+
+local ba=GetInitialHitboxSize(a7.Name)
+local bb=Instance.new"Part"
+bb.Name="ForsakenAttackHitbox"
+bb.CanCollide,bb.Massless,bb.Anchored=false,true,true
+bb.Material=Enum.Material.ForceField
+bb.CastShadow,bb.Transparency=false,1
+bb.Size=ba
+bb:SetAttribute("BaseSize",ba)
+
+local bc=Instance.new"Highlight"
+bc.Name="HitboxHighlight"
+bc.FillTransparency,bc.OutlineColor,bc.OutlineTransparency=1,au,0
+bc.Parent=bb
+
+bb.Parent=a7
+aw[a7]=bb
+return bb
+end
+
+local function RemoveKillerHitbox(a7)
+if aw[a7]then aw[a7]:Destroy();aw[a7]=nil end
+if aE[a7]and aE[a7].Tracer then aE[a7].Tracer:Destroy()end
+aE[a7]=nil
+end
+
+local function FireBlock(a7)
+a7.blocked=true
+local a8=(F.GlobalDelay or 0)/1000
+if a8>0 then task.delay(a8,fireRemoteBlock)else fireRemoteBlock()end
+end
+
+local function RebuildWallExcludes(a7)
+local a8={a7}
+local a9=b.CurrentCamera
+if a9 then a8[#a8+1]=a9 end
+if C then
+for ba,bb in ipairs(C:GetChildren())do a8[#a8+1]=bb end
+end
+for ba,bb in ipairs(c:GetPlayers())do
+if bb~=u and bb.Character then a8[#a8+1]=bb.Character end
+end
+aK.FilterDescendantsInstances=a8
+end
+
+local function IsWalledBetween(a7,a8)
+local a9=a7.Position+W
+local ba=(a8.Position+W)-a9
+if ba.X*ba.X+ba.Y*ba.Y+ba.Z*ba.Z<0.01 then return false end
+local bb=b:Raycast(a9,ba,aK)
+return(bb and bb.Instance and bb.Instance.CanCollide==true and bb.Instance.Transparency<0.8)or false
+end
+
+local function FacingDotNow(a7,a8,a9)
+local ba=a2(a8*a8+a9*a9)
+if ba<1e-4 then return nil end
+local bb=a2(a7.X*a7.X+a7.Z*a7.Z)
+if bb<1e-4 then return nil end
+return(a7.X*a8+a7.Z*a9)/(bb*ba)
+end
+
+local function WillFaceSoon(a7,a8,a9)
+if not a8 then return true end
+if a8>=a9 then return true end
+if not a7 then return false end
+local ba=a7.AngVelSmooth or 0
+if ba<aY or(a7.DotRateSmooth or 0)<=0 then return false end
+
+local bb=function(bb)return bb>1 and 1 or(bb<-1 and-1 or bb)end
+local bc=a3(bb(a8))-a3(bb(a9))
+if bc<=0 then return true end
+return bc/ba<=aX
+end
+
+local function NewKillerState(a7)
+return{
+LastPosition=nil,LastLookX=nil,LastLookZ=nil,LastDotVal=nil,
+CurrentSpeed=0,AngVelSmooth=0,DotRateSmooth=0,
+SpinUntil=0,IsSpinning=false,
+ZOffset=av[a7.Name]or 0,
+WallCheckedAt=0,IsWalled=false,Tracer=nil,
+Animators=nil,AnimatorsAt=0,LastAnimTrack=nil,LastAnimTime=0,
+}
+end
+
+local function EnsureOverlapFilter(a7)
+if Y~=a7 then
+Y=a7
+aL.FilterDescendantsInstances={a7}
+end
+end
+
+local function ShouldBlock(a7,a8,a9,ba,bb,bc,bd,be,bf)
+if not a7 then
+local bg=F.AutoBlocStuds or 12
+if F.AntiSpin and bc then
+bg=bg+(a8 and a8.CurrentSpeed or 0)*0.15+3
+end
+if a9*a9+ba*ba>bg*bg then return false end
+if F.WallCheck and bd then return false end
+return bf
+end
+return be and bf and not(F.WallCheck and bd)
+end
+
+local function TryBlockNow(a7)
+local a8=aD[a7]
+if not a8 or a8.blocked then return end
+
+local a9=u.Character
+local ba=a9 and a9:FindFirstChild"HumanoidRootPart"
+local bb=a7:FindFirstChild"HumanoidRootPart"
+if not(ba and bb)then return end
+
+local bc=aE[a7]
+local bd=bb.CFrame.LookVector
+local be=ba.Position.X-bb.Position.X
+local bf=ba.Position.Z-bb.Position.Z
+local bg=FacingDotNow(bd,be,bf)
+local bh=bc and bc.IsSpinning or false
+local bi=(aA=="Anti Bait")
+
+local bj,bk=false,true
+if bi then
+local bl=aw[a7]
+if not bl then return end
+EnsureOverlapFilter(a9)
+bj=#b:GetPartsInPart(bl,aL)>0
+if(F.FacingCheck or F.VisFacing)and not(F.AntiSpin and bh)then
+bk=WillFaceSoon(bc,bg,0.2)
+end
+elseif F.NormalFaceCheck then
+bk=WillFaceSoon(bc,bg,(F.AntiSpin and bh)and-0.2 or 0.05)
+end
+
+local bl=F.WallCheck and IsWalledBetween(bb,ba)or false
+if ShouldBlock(bi,bc,be,bf,bg,bh,bl,bj,bk)then
+FireBlock(a8)
+end
+end
+
+local function AttemptBlockForKiller(a7)
+if not F.AutoBlockm1c then return end
+local a8=tick()
+local a9=aD[a7]
+if a9 and(a8-a9.createdAt)<aQ then
+a9.endTime=a8+aP
+return
+end
+aD[a7]={createdAt=a8,endTime=a8+aP,blocked=false}
+end
+
+local function OnSoundPlayed(a7)
+if not a7 or not a7.IsPlaying then return end
+local a8=az(a7.SoundId)
+if not a8 or not ab.AutoBlockTriggerSounds[a8]then return end
+
+local a9=a7:FindFirstAncestorOfClass"Model"
+if not(a9 and a9.Parent and a9.Parent.Name=="Killers")then return end
+
+local ba=a_[a9.Name]
+if ba and ba[a8]then
+
+if not(aZ and a8=="112809109188560")then return end
+end
+
+if not F.AutoBlockm1c then return end
+
+AttemptBlockForKiller(a9)
+pcall(TryBlockNow,a9)
+end
+
+local function PollKillerAnims(a7,a8,a9)
+local ba=a1[a7.Name]
+if not ba then return end
+
+local bb=a8.Animators
+if not bb or a9-a8.AnimatorsAt>1 then
+bb={}
+for bc,bd in ipairs(a7:GetDescendants())do
+if bd:IsA"Animator"then bb[#bb+1]=bd end
+end
+a8.Animators,a8.AnimatorsAt=bb,a9
+end
+
+for bc=1,#bb do
+local bd=bb[bc]:GetPlayingAnimationTracks()
+for be=1,#bd do
+local bf=bd[be]
+local bg=bf.Animation
+if bg and bf.TimePosition<=0.2 then
+local bh=az(bg.AnimationId)
+if bh and ba[bh]then
+if a8.LastAnimTrack~=bf or a9-a8.LastAnimTime>aQ then
+a8.LastAnimTrack,a8.LastAnimTime=bf,a9
+if F.AutoBlockm1c then
+AttemptBlockForKiller(a7)
+pcall(TryBlockNow,a7)
+end
+end
+end
+end
+end
+end
+end
+
+local function OnHeartbeat()
+local a7=tick()
+local a8=a7-(aH or a7)
+if a8<=0 then a8=1.6666666666666665E-2 end
+aH=a7
+
+local a9=u.Character
+local ba=a9 and a9:FindFirstChild"HumanoidRootPart"
+if not ba or not C then return end
+
+EnsureOverlapFilter(a9)
+if Y~=a9 or a7-X>=aS then
+X=a7
+RebuildWallExcludes(a9)
+end
+
+if F.VisualizeRadius then
+if not aG then
+aG=Instance.new"Part"
+aG.Shape,aG.Material=Enum.PartType.Cylinder,Enum.Material.Neon
+aG.Color,aG.Transparency=a5,0.8
+aG.Anchored,aG.CanCollide,aG.CastShadow=true,false,false
+aG.Parent=b
+end
+local bb=F.AutoBlocStuds or 12
+aG.Size=a4(0.1,bb*2,bb*2)
+aG.CFrame=ba.CFrame*aM
+elseif aG then
+aG:Destroy();aG=nil
+end
+
+local bb=F.AntiSpin
+local bc=F.VisAntiSpin
+local bd=bb or bc
+local be=F.VisWallCheck
+local bf=F.WallCheck
+local bg=F.FacingCheck or F.VisFacing
+local bh=F.VisFacing
+local bi=F.SpeedPredict
+local bj=F.SpeedPredictMultiplier or 0.15
+local bk=F.NormalFaceCheck
+local bl=(aA=="Anti Bait")
+
+local bm=Z
+for _=1,#bm do
+local bn=bm[_]
+local bo=bn:FindFirstChild"HumanoidRootPart"
+if not bo then continue end
+
+local bp=aE[bn]
+if not bp then
+bp=NewKillerState(bn)
+aE[bn]=bp
+end
+
+if a0[bn.Name]then PollKillerAnims(bn,bp,a7)end
+
+local bq=bo.Position
+local br=bp.LastPosition
+if br then
+local bs,bt=bq.X-br.X,bq.Z-br.Z
+local bu=a2(bs*bs+bt*bt)/a8
+if bu>aJ then bu=bp.CurrentSpeed end
+bp.CurrentSpeed=bp.CurrentSpeed*(1-aI)+bu*aI
+end
+bp.LastPosition=bq
+
+local bs=bo.CFrame.LookVector
+local bt,bu=bs.X,bs.Z
+local bv,bw=bp.LastLookX,bp.LastLookZ
+if bv then
+local bx=a2(bt*bt+bu*bu)
+local by=a2(bv*bv+bw*bw)
+if bx>1e-4 and by>1e-4 then
+local bz,bA=bt/bx,bu/bx
+local bB,bC=bv/by,bw/by
+local bD=bz*bB+bA*bC
+if bD>1 then bD=1 elseif bD<-1 then bD=-1 end
+local bE=a3(bD)/a8
+if bC*bz-bB*bA<0 then bE=-bE end
+if bd and(bE>=aT or bE<=-aT)then
+bp.SpinUntil=a7+aU
+end
+if bE>aV then bE=aV
+elseif bE<-aV then bE=-aV end
+local bF=bE<0 and-bE or bE
+bp.AngVelSmooth=bp.AngVelSmooth*(1-aW)+bF*aW
+end
+end
+bp.LastLookX,bp.LastLookZ=bt,bu
+local bx=(bd and a7<bp.SpinUntil)or false
+bp.IsSpinning=bx
+
+local by=ba.Position.X-bq.X
+local bz=ba.Position.Z-bq.Z
+local bA=FacingDotNow(bs,by,bz)
+if bA and bp.LastDotVal then
+local bB=(bA-bp.LastDotVal)/a8
+if bB>30 then bB=30 elseif bB<-30 then bB=-30 end
+bp.DotRateSmooth=bp.DotRateSmooth*(1-aW)+bB*aW
+elseif not bA then
+bp.DotRateSmooth=0
+end
+bp.LastDotVal=bA
+
+local bB=aD[bn]
+
+local bC=false
+if bf or be then
+if be or(bB and not bB.blocked)then
+if a7-bp.WallCheckedAt>=aR then
+bp.WallCheckedAt=a7
+bp.IsWalled=IsWalledBetween(bo,ba)
+end
+bC=bp.IsWalled
+end
+local bD=bp.Tracer
+if be then
+if not bD then
+bD=CreateWallCheckTracer(bn)
+bp.Tracer=bD
+end
+local bE=ba.Position+W
+local bF=bq+W
+local bG=(bF-bE).Magnitude
+bD.Size=a4(0.05,0.05,bG)
+bD.CFrame=CFrame.lookAt(bE,bF)*CFrame.new(0,0,-bG*0.5)
+bD.Color=bC and a5 or a6
+bD.Transparency=0
+elseif bD then
+bD.Transparency=1
+end
+elseif bp.Tracer then
+bp.Tracer.Transparency=1
+end
+
+local bD,bE=false,true
+local bF=bl and aw[bn]or nil
+if bF then
+local bG=bF:GetAttribute"BaseSize"or ao
+local bH,bI=bG.X,bG.Z
+if bi then bI=bI+bp.CurrentSpeed*bj end
+
+local bJ
+if bb and bx then
+bH,bI=bH+12,bI+4
+bJ=bp.ZOffset*0.2+bI*0.15
+bE=true
+else
+bJ=bp.ZOffset+bI*0.5
+if bg and not WillFaceSoon(bp,bA,0.2)then bE=false end
+end
+
+bF.Size=a4(bH,bG.Y,bI)
+bF.CFrame=CFrame.lookAt(bq+bs*bJ,bq+bs*(bJ+1))
+
+local bK=bF:FindFirstChild"HitboxHighlight"
+if bK then
+bK.OutlineColor=(bc and bx)and V
+or((bh and bE)and a6 or au)
+end
+
+if bB and not bB.blocked then
+bD=#b:GetPartsInPart(bF,aL)>0
+end
+bF.Transparency,bF.Color=0.5,bD and a6 or au
+end
+
+if bB then
+if a7>bB.endTime then
+aD[bn]=nil
+elseif not bB.blocked then
+local bG=true
+if not bl then
+if bk then
+bG=WillFaceSoon(bp,bA,(bb and bx)and-0.2 or 0.05)
+end
+else
+bG=bE
+end
+if ShouldBlock(bl,bp,by,bz,bA,bx,bC,bD,bG)then
+FireBlock(bB)
+end
+end
+end
+end
+end
+
+local function SetupKiller(a7)
+task.spawn(function()
+if a0[a7.Name]then
+a1[a7.Name]=CollectKillerM1AnimIds(a7.Name)
+end
+local a8=a7:WaitForChild("HumanoidRootPart",5)
+if not a8 then return end
+if aA=="Anti Bait"then CreateKillerHitbox(a7,a8)end
+end)
+end
+
+r.sounds.on(OnSoundPlayed)
+
+local function AutoBlock()
+r.disconnectAll(aC);table.clear(aD)
+for a7 in pairs(aE)do RemoveKillerHitbox(a7)end
+table.clear(aw);table.clear(aE);table.clear(Z);table.clear(a1)
+
+if aF then aF:Disconnect();aF=nil end
+if aG then aG:Destroy();aG=nil end
+if not F.AutoBlockm1c then return end
+
+Y=nil
+X=0
+
+aF=f.Heartbeat:Connect(OnHeartbeat)
+
+if C then
+for a7,a8 in ipairs(C:GetChildren())do
+Z[#Z+1]=a8
+SetupKiller(a8)
+end
+table.insert(aC,C.ChildAdded:Connect(function(a7)
+Z[#Z+1]=a7
+SetupKiller(a7)
+end))
+table.insert(aC,C.ChildRemoved:Connect(function(a7)
+for a8=#Z,1,-1 do
+if Z[a8]==a7 then table.remove(Z,a8);break end
+end
+aD[a7]=nil
+RemoveKillerHitbox(a7)
+end))
+end
+end
+
+local a7=am:AddDropdown{
+Name="Block Mode",Description='Normal (radius); Anti Bait (hitbox)',
+Options={"Normal","Anti Bait"},Default=aA,
+Callback=function(a7)aA=a7;AutoBlock()end
+}
+
+local a8=am:AddDropdown{
+Name="Auto Block Character",Options={"Guest1337","007n7"},Default="Guest1337",
+Callback=function(a8)aB=a8 end
+}
+
+local a9
+local ba={mobileButtonCreated=false,screenGui=nil,MobileButton=nil}
+
+function createMobileAutoBlockButton()
+if ba.mobileButtonCreated then return end
+local bb=createMobileButton{
+name="MobileAutoBlock",text=F.AutoBlockm1c and"BLOCK ON"or"BLOCK OFF",
+position=UDim2.new(0.8,0,0.8,0),backgroundColor3=Color3.fromRGB(30,30,30),borderColor3=Color3.fromRGB(255,0,0),
+onClick=function(bb)
+F.AutoBlockm1c=not F.AutoBlockm1c
+AutoBlock()
+bb.Text=F.AutoBlockm1c and"BLOCK ON"or"BLOCK OFF"
+if a9 then a9:SetState(F.AutoBlockm1c)end
+end,
+onClose=function()
+ba.mobileButtonCreated=false
+if ba.screenGui then ba.screenGui:Destroy();ba.screenGui=nil end
+end
+}
+if bb then
+ba.screenGui,ba.MobileButton,ba.mobileButtonCreated=bb.gui,bb.button,true
+end
+end
+
+a9=am:AddToggle{
+Name='Auto block',Description='Auto block when killer attacks',Default=F.AutoBlockm1c,
+Callback=function(bb)
+F.AutoBlockm1c=bb;AutoBlock()
+if pcall(function()return k.TouchEnabled end)then
+if bb and not ba.mobileButtonCreated then createMobileAutoBlockButton()
+elseif ba.mobileButtonCreated and ba.MobileButton then
+ba.MobileButton.Text=bb and"BLOCK ON"or"BLOCK OFF"
+end
+end
+end
+}
+
+local bb=am:AddKeybind{
+Name="Auto Block Keybind",
+Callback=function()
+if a9 then a9:Toggle()end
+end
+}
+
+local bc=am:AddToggle{Name='Visualize Auto Block Radius',Default=F.VisualizeRadius,Callback=function(bc)F.VisualizeRadius=bc end}
+local bd=am:AddSlider{
+Name='Auto block Radius (studs)',Min=5,Max=20,Default=F.AutoBlocStuds or 12,
+Callback=function(bd)
+F.AutoBlocStuds=bd
+if aG then aG.Size=Vector3.new(0.1,bd*2,bd*2)end
+end
+}
+
+local be=am:AddToggle{Name='Normal Mode Face Check',Default=F.NormalFaceCheck,Callback=function(be)F.NormalFaceCheck=be end}
+local bf=am:AddSlider{Name='Global Auto Block Delay (ms)',Min=0,Max=200,Default=F.GlobalDelay or 0,Callback=function(bf)F.GlobalDelay=bf end}
+
+function FAKEblock_FUNC()
+local bg=u.Character or u.CharacterAdded:Wait()
+local bh="rbxassetid://72722244508749"
+
+if bg.Name=="Guest1337"and bg:GetAttribute"SkinNameDisplay"and bg:GetAttribute"SkinNameDisplay"~=""then
+local bi=bg:GetAttribute"SkinNameDisplay"
+local bj=x and x:FindFirstChild"Skins"and x.Skins:FindFirstChild"Survivors"and x.Skins.Survivors:FindFirstChild"Guest1337"
+if bj then
+for bk,bl in pairs(bj:GetChildren())do
+if bl:FindFirstChild"Config"then
+local bm,bn=pcall(require,bl.Config)
+if bm and bn and bn.DisplayName==bi and bn.Animations and bn.Animations.Block then
+bh=bn.Animations.Block
+break
+end
+end
+end
+end
+end
+
+local bi=bg:WaitForChild"Humanoid":WaitForChild"Animator"
+local bj=Instance.new"Animation"
+bj.AnimationId=bh
+local bk=bi:LoadAnimation(bj)
+if bk then bk:Play()end
+end
+
+local bg=am:AddButton{Name="Fake Block",Callback=FAKEblock_FUNC}
+local bh=am:AddKeybind{Name="Fake Block Keybind",Callback=FAKEblock_FUNC}
+
+local bi,bj=false
+function createMobileFakeBlockButton()
+if bi then return end
+local bk=createMobileButton{
+name="MobileFakeBlock",text="BLOCK",position=UDim2.new(0.8,0,0.6,0),
+backgroundColor3=Color3.fromRGB(30,30,30),borderColor3=Color3.fromRGB(255,120,0),
+onClick=FAKEblock_FUNC,
+onClose=function()bi=false;bj=nil;F.MobileFakeBlockEnabled=false end
+}
+if bk then bj,bi=bk.button,true end
+end
+
+local bk=am:AddToggle{
+Name='Mobile Fake Block Button',Default=F.MobileFakeBlockEnabled,
+Callback=function(bk)
+F.MobileFakeBlockEnabled=bk
+if bk and k.TouchEnabled then createMobileFakeBlockButton()
+elseif bj and bj.Parent then bj.Text="BLOCK"end
+end
+}
+
+am:AddList{Name="Main Settings",Elems={a7,a8,a9,bb,bc,bd,be,bf,bg,bh,bk}}
+
+end
+do
+
+local aA={}
+for aB,aC in ipairs{
+{"Speed Predict (Z-Expansion)","SpeedPredict"},{"Wall Check","WallCheck"},{"Vis Wall Check","VisWallCheck"},
+{"Facing Check","FacingCheck"},{"Vis Facing Check","VisFacing"},{"Anti Spin","AntiSpin"},{"Vis Anti Spin","VisAntiSpin"}
+}do
+aA[aB]=am:AddToggle{Name=aC[1],Default=F[aC[2] ],Callback=function(aD)F[aC[2] ]=aD end}
+end
+local aB=am:AddSlider{Name='Speed Predict Multiplier',Min=0.1,Max=2.00,Default=F.SpeedPredictMultiplier,Callback=function(aB)F.SpeedPredictMultiplier=aB end}
+
+am:AddList{Name="Anti Bait Protection",Elems={aA[1],aB,aA[2],aA[3],aA[4],aA[5],aA[6],aA[7]}}
+
+local aC=am:AddToggle{Name='Override Default Sizes',Callback=function(aC)F.OverrideHitboxSizes=aC;an()end}
+local aD=am:AddColorPicker{
+Name="Outline Color",Default=au,
+Callback=function(aD)
+au=aD
+for aE,aF in pairs(aw)do
+local aG=aF:FindFirstChild"HitboxHighlight"
+if aG then aG.OutlineColor=aD end
+end
+end
+}
+
+local aE=am:AddSlider{Name="Width (X) - Global",Min=1,Max=20,Default=ao.X,Callback=function(aE)ao=Vector3.new(aE,ao.Y,ao.Z);if F.OverrideHitboxSizes then an()end end}
+local aF=am:AddSlider{Name="Height (Y) - Global",Min=1,Max=20,Default=ao.Y,Callback=function(aF)ao=Vector3.new(ao.X,aF,ao.Z);if F.OverrideHitboxSizes then an()end end}
+local aG=am:AddSlider{Name="Length (Z) - Global",Min=1,Max=20,Default=ao.Z,Callback=function(aG)ao=Vector3.new(ao.X,ao.Y,aG);if F.OverrideHitboxSizes then an()end end}
+
+am:AddList{Name="HitBox Settings",Elems={aC,aD,aE,aF,aG}}
+
+
+local aH=am:AddToggle{
+Name="Hitbox Dragging Tech",CurrentValue=ap,
+Callback=function(aH)
+ap=aH
+if aH then
+ay()
+HDT_CharAddedConn=u.CharacterAdded:Connect(function()task.wait(0.5);ay()end)
+else
+if ar then ar:Disconnect();ar=nil end
+if HDT_CharAddedConn then HDT_CharAddedConn:Disconnect();HDT_CharAddedConn=nil end
+aq=false
+end
+end,
+}
+local aI=am:AddSlider{Name="Dragging Speed",Min=5,Max=20,Default=as,Callback=function(aI)as=aI end}
+local aJ=am:AddSlider{Name="Start Delay (Seconds)",Min=0,Max=2,Default=at,Callback=function(aJ)at=aJ end}
+
+am:AddList{Name="Hitbox Dragging",Elems={aH,aI,aJ}}
+
+local aK=false
+
+local function isPunchAnimPlaying()
+local aL=u.Character
+local aM=aL and aL:FindFirstChildOfClass"Humanoid"
+local aN=aM and aM:FindFirstChildOfClass"Animator"
+if not aN then return false end
+
+for aO,aP in ipairs(aN:GetPlayingAnimationTracks())do
+local aQ=aP.Animation
+local aR=aQ and aQ.AnimationId:match"%d+$"
+if aR and ab.GuestPunchAnim[aR]then return true end
+end
+return false
+end
+
+local function CHECK_KILLER_DISTANCE()
+local aL=GetMyRoot()
+if not aL or not C then return false end
+for aM,aN in ipairs(r.Roster.killers())do
+local aO=aN:FindFirstChild"HumanoidRootPart"
+if aO and(aO.Position-aL.Position).Magnitude<(F.AutoPunchStuds or 15)then
+return true
+end
+end
+return false
+end
+
+local function executePunchRemote()
+FireAbility"Punch"
+task.spawn(function()
+startUnifiedRotation("Punch",F.AutoPunch_method)
+task.wait(0.45)
+stopUnifiedRotation"Punch"
+end)
+end
+
+function ManageCombatLoop()
+if not F.AutoParry and not F.AnimCheck then
+aK=false
+stopUnifiedRotation"Punch"
+return
+end
+
+if aK then return end
+aK=true
+
+task.spawn(function()
+local aL,aM,aN
+
+while aK and(F.AutoParry or F.AnimCheck)do
+local aO=u.Character
+
+if not(aL and aL.Parent)then
+local aP=u.PlayerGui:FindFirstChild"MainUI"
+local aQ=aP and aP:FindFirstChild"AbilityContainer"
+aL=aQ and aQ:FindFirstChild"Punch"
+aM=aL and aL:FindFirstChild"AbilityName"
+aN=aL and aL:FindFirstChild"CooldownTime"
+end
+
+if aO and aL and aM then
+
+if F.AnimCheck then
+if isPunchAnimPlaying()then
+task.spawn(function()
+startUnifiedRotation("Punch",F.AutoPunch_method)
+task.wait(0.45)
+stopUnifiedRotation"Punch"
+end)
+task.wait(0.45)
+end
+end
+
+if F.AutoParry then
+if aN and aN.Text==""then
+local aP=aM:FindFirstChildOfClass"UIStroke"
+if aP and CHECK_KILLER_DISTANCE()then
+task.spawn(function()
+if F.PunchDelay and F.PunchDelay>0 then
+task.wait(F.PunchDelay/1000)
+end
+if aK and F.AutoParry and CHECK_KILLER_DISTANCE()then
+executePunchRemote()
+end
+end)
+task.wait(0.5)
+end
+end
+end
+
+end
+task.wait(0.05)
+end
+aK=false
+end)
+end
+
+local aL=am:AddDropdown{
+Name='Aim method',
+Options={"HumanoidRoot Lock","HumanoidRoot Lock + Camera Lock"},
+Default=F.AutoPunch_method,
+Callback=function(aL)F.AutoPunch_method=aL end
+}
+
+local aM=am:AddToggle{
+Name='Auto Parry',
+Callback=function(aM)
+F.AutoParry=aM
+ManageCombatLoop()
+end
+}
+
+local aN=am:AddToggle{
+Name='Aim On Punch',
+Description='Aim activates only when you punch manually',
+Callback=function(aN)
+F.AnimCheck=aN
+ManageCombatLoop()
+end
+}
+
+local aO
+local aP
+local function setupSuperPunch(aQ)
+if aO then aO:Disconnect();aO=nil end
+if not F.SuperPunch or not aQ or aQ.Name~="Guest1337"then return end
+local aR=aQ:WaitForChild("Humanoid",5)
+local aS=aR and(aR:FindFirstChildOfClass"Animator"or aR:WaitForChild("Animator",3))
+if not aS then return end
+aO=aS.AnimationPlayed:Connect(function(aT)
+local aU=aT.Animation
+local aV=aU and aU.AnimationId:match"%d+$"
+if not aV or not ab.GuestPunchAnim[aV]then return end
+task.delay(0.62,function()
+if not F.SuperPunch or u.Character~=aQ then return end
+local aW=aQ:FindFirstChild"HumanoidRootPart"
+local aX=aW and(aW:FindFirstChild"RootAttachment"or aW:FindFirstChildWhichIsA"Attachment")
+if not aW or not aX then return end
+local aY=Instance.new"LinearVelocity"
+aY.Name="CursedsakenSuperPunch"
+aY.Attachment0=aX
+aY.RelativeTo=Enum.ActuatorRelativeTo.World
+aY.VelocityConstraintMode=Enum.VelocityConstraintMode.Plane
+aY.PrimaryTangentAxis=Vector3.xAxis
+aY.SecondaryTangentAxis=Vector3.zAxis
+aY.MaxForce=math.huge
+local aZ=os.clock()+0.22
+aY.Parent=aW
+while aY.Parent and os.clock()<aZ do
+local a_=aW.CFrame.LookVector
+aY.PlaneVelocity=Vector2.new(a_.X,a_.Z)*100
+f.Heartbeat:Wait()
+end
+if aY then aY:Destroy()end
+end)
+end)
+end
+
+local aQ=am:AddToggle{
+Name="Super Punch",
+Description="Fixed medium forward lunge during Guest punch",
+Default=F.SuperPunch,
+Callback=function(aQ)
+F.SuperPunch=aQ
+if aO then aO:Disconnect();aO=nil end
+if aP then aP:Disconnect();aP=nil end
+if aQ then
+setupSuperPunch(u.Character)
+aP=u.CharacterAdded:Connect(function(aR)
+task.wait(0.5)
+setupSuperPunch(aR)
+end)
+end
+end
+}
+
+local aR=am:AddSlider{
+Name='Auto Parry Studs',
+Min=5,
+Max=20,
+Default=F.AutoPunchStuds,
+Callback=function(aR)F.AutoPunchStuds=aR end
+}
+
+local aS=am:AddSlider{
+Name='Parry Delay (ms)',
+Min=0,
+Max=1000,
+Callback=function(aS)F.PunchDelay=aS end
+}
+
+am:AddList{
+Name="Auto Parry",
+Elems={aL,aM,aN,aQ,aR,aS}
+}
+
+end
+do
+
+local aA,aB,aC=false
+local aD,aE
+
+local function setupCharacter(aF)
+aD=aF:WaitForChild"Humanoid"
+aE=aF:WaitForChild"HumanoidRootPart"
+end
+
+local function getNearestKiller()
+if not aE or not C then return nil end
+local aF,aG=math.huge
+for aH,aI in ipairs(r.Roster.killers())do
+local aJ=aI:FindFirstChild"HumanoidRootPart"
+if aJ then
+local aK=(aJ.Position-aE.Position).Magnitude
+if aK<aF then aF,aG=aK,aJ end
+end
+end
+return aG
+end
+
+local function chargeUpdateLoop()
+if not u.Character or not aD or not aE then return end
+if u.Character:FindFirstChild"SpeedMultipliers"and u.Character.SpeedMultipliers:FindFirstChild"Guest1337Charge"then
+aA=true
+if F.ChargeControl or F.ChargeAim then f:UnbindFromRenderStep"GuestCharging"end
+local aF=false
+
+if F.ChargeAim then
+local aG=getNearestKiller()
+if aG then
+aD.AutoRotate=true
+local aH=Vector3.new(aG.Position.X,aE.Position.Y,aG.Position.Z)
+aE.CFrame=CFrame.new(aE.Position,aH)
+local aI=aH-aE.Position
+if aI.Magnitude>0.05 then
+aD:Move(aI.Unit)
+end
+aF=true
+end
+end
+
+if not aF and F.ChargeControl then
+aD.AutoRotate=true
+local aG=workspace.CurrentCamera and workspace.CurrentCamera.CFrame.LookVector or Vector3.new(0,0,-1)
+local aH=Vector3.new(aG.X,0,aG.Z)
+aH=aH.Magnitude>0 and aH.Unit or aE.CFrame.LookVector
+aD:Move(aD.MoveDirection.Magnitude>0 and aD.MoveDirection or aH)
+aF=true
+end
+if not aF then aD.AutoRotate=true end
+else
+if aA then
+aA=false
+if aD then
+aD.AutoRotate=true
+aD:Move(Vector3.zero)
+end
+end
+end
+end
+
+local function updateConnections()
+if F.ChargeControl or F.ChargeAim then
+if u.Character then setupCharacter(u.Character)end
+if not aC then aC=u.CharacterAdded:Connect(setupCharacter)end
+if not aB then aB=f.RenderStepped:Connect(chargeUpdateLoop)end
+else
+if aB then aB:Disconnect()aB=nil end
+if aC then aC:Disconnect()aC=nil end
+if aA and aD then aD.AutoRotate=true aD:Move(Vector3.zero)end
+aA,aD,aE=false,nil,nil
+end
+end
+
+local aF=am:AddToggle{Name='Charge Control',Callback=function(aF)F.ChargeControl=aF updateConnections()end}
+local aG=am:AddToggle{Name='Charge Aim',Callback=function(aG)F.ChargeAim=aG updateConnections()end}
+am:AddList{Name="Charge",Elems={aF,aG}}
+
+local aH,aI,aJ=false,Color3.new(1,0,0),Color3.new(0,1,0)local
+aK, aL, aM, aN={}, {}, {}
+
+local function OnVisSoundPlayed(aO)
+if not aO or not aO.IsPlaying then return end
+if az(aO.SoundId)and ab.AutoBlockTriggerSounds[az(aO.SoundId)]then
+local aP=aO:FindFirstAncestorOfClass"Model"
+if aP and aP.Parent and aP.Parent.Name=="Killers"then aL[aP]=tick()+0.55 end
+end
+end
+
+r.sounds.on(OnVisSoundPlayed)
+
+local function ToggleVisualizer()
+for aO,aP in ipairs(aM)do pcall(function()aP:Disconnect()end)end
+table.clear(aM)
+for aO,aP in pairs(aK)do if aP and aP.Parent then pcall(function()aP:Destroy()end)end end
+table.clear(aK)table.clear(aL)
+if aN then aN:Disconnect()aN=nil end
+if not aH then return end
+
+aN=f.Heartbeat:Connect(function()
+if not C then return end
+for aO,aP in ipairs(C:GetChildren())do
+local aQ=aP:FindFirstChild"HumanoidRootPart"
+if not aQ or not aQ.Parent then continue end
+local aR=aK[aP]
+if aR and not aR.Parent then aK[aP]=nil aR=nil end
+
+if not aR then
+aR=Instance.new"Part"
+aR.Name,aR.CanCollide,aR.Massless,aR.Anchored="VisIndicatorHitbox",false,true,true
+aR.Material,aR.CastShadow,aR.Transparency=Enum.Material.ForceField,false,0.6
+local aS=Instance.new"Highlight"
+aS.Name,aS.FillTransparency,aS.OutlineTransparency,aS.Parent="VisHighlight",1,0,aR
+aR.Parent=aP aK[aP]=aR
+end
+
+pcall(function()
+local aS=ax[aP.Name]or Vector3.new(4.5,6,7.5)
+aR.Size=aS
+local aT=(av[aP.Name]or 0)+(aS.Z/2)
+aR.CFrame=CFrame.lookAt(aQ.Position+aQ.CFrame.LookVector*aT,aQ.Position+aQ.CFrame.LookVector*(aT+1))
+local aU=(aL[aP]and tick()<aL[aP])and aJ or aI
+aR.Color=aU
+if aR:FindFirstChild"VisHighlight"then aR.VisHighlight.OutlineColor=aU end
+end)
+end
+end)
+
+if C then
+table.insert(aM,C.ChildRemoved:Connect(function(aO)if aK[aO]then pcall(function()aK[aO]:Destroy()end)aK[aO]=nil end aL[aO]=nil end))
+end
+end
+
+am:AddToggle{Name='Enable Attack Visualizer (Legit)',Default=aH,Callback=function(aO)aH=aO ToggleVisualizer()end}
+
+local aO,aP
+local function togglePingChecker(aQ)
+if not aQ then
+if aO then aO:Disconnect()aO=nil end
+if aP then aP:Destroy()aP=nil end
+return
+end
+if aP then return end
+
+aP=Instance.new("ScreenGui",e)
+aP.Name,aP.ResetOnSpawn="PingChecker",false
+local aR=Instance.new("Frame",aP)
+aR.Size,aR.Position,aR.BackgroundColor3,aR.BackgroundTransparency,aR.BorderSizePixel=UDim2.new(0,140,0,45),UDim2.new(1,-160,0,20),Color3.fromRGB(15,15,15),0.1,0
+Instance.new("UICorner",aR).CornerRadius=UDim.new(0,16)
+Instance.new("UIStroke",aR).Color=Color3.fromRGB(10,200,80)
+
+local aS=Instance.new("TextLabel",aR)
+aS.Size,aS.BackgroundTransparency,aS.TextColor3,aS.TextSize,aS.Font=UDim2.new(1,0,1,0),1,Color3.fromRGB(30,230,110),20,Enum.Font.GothamBold
+
+local aT=0
+aO=f.Heartbeat:Connect(function()
+if os.clock()-aT>=1 then
+aT=os.clock()
+local aU,aV=pcall(function()return math.round(u:GetNetworkPing()*1000)end)
+aS.Text="Ping: "..(aU and aV or"0").." ms"
+end
+end)
+end
+
+am:AddToggle{Name="Show Ping Checker",Callback=function(aQ)togglePingChecker(aQ)end}
+end
+end
+
+BLK.applyFlags = function(flags)
+    if type(flags) ~= "table" then return end
+    for flag, setter in pairs(BLK.apply) do
+        local val = flags[flag]
+        if val ~= nil then pcall(setter, val) end
+    end
+    for name in pairs(BLK.keyCbs or {}) do
+        local _, kflag = blkMeta(name)
+        local key = flags[kflag]
+        if type(key) == "string" and key ~= "" then
+            BLK.keys[name] = key:gsub("%s+", ""):upper()
+        end
+    end
+end
+end
+
+
 
 -- ============================================================
 -- ELLIOT AIMBOT TAB
@@ -6015,7 +7954,7 @@ local G1337_PUNCH_ANIM_IDS = {
     ["138040001965654"] = true, ["86096387000557"] = true
 }
 local G1337_settings = {
-    autoblock = false, hd = false, onlyLooking = true, wallCheck = true,
+    hd = false, onlyLooking = true, wallCheck = true,
     sphereRange = 11, sphereEsp = false, customEsp = false,
     boxLength = 15, boxWidth = 6, hdSpeed = 12
 }
@@ -6263,7 +8202,7 @@ RunService.Heartbeat:Connect(function()
             end
         end
     end
-    if not (G1337_settings.autoblock or G1337_settings.hd) or not G1337_canUseBlock() then return end
+    if not G1337_settings.hd or not G1337_canUseBlock() then return end
     if not LocalPlayer.Character or not LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then return end
     local myPos = LocalPlayer.Character.HumanoidRootPart.Position
     for _, killerName in ipairs(G1337_killersList) do
@@ -6292,7 +8231,6 @@ RunService.Heartbeat:Connect(function()
                                         G1337_show1x1Advice(root)
                                         task.spawn(function()
                                             task.wait(0.65 + math.random()/10)
-                                            if G1337_settings.autoblock and G1337_canUseBlock() then G1337_remote:FireServer("UseActorAbility", {"Block"}) end
                                             if G1337_settings.hd and G1337_canUseBlock() then G1337_doHDPull(root.Position) end
                                         end)
                                     end
@@ -6302,7 +8240,6 @@ RunService.Heartbeat:Connect(function()
                                     G1337_lastSoundTime[id] = now
                                     task.spawn(function()
                                         task.wait(0.008 + math.random()/100)
-                                        if G1337_settings.autoblock and G1337_canUseBlock() then G1337_remote:FireServer("UseActorAbility", {"Block"}) end
                                         if G1337_settings.hd and G1337_canUseBlock() then G1337_doHDPull(root.Position) end
                                     end)
                                     break
@@ -6319,16 +8256,28 @@ end)
 GUEST1337.settings = G1337_settings
 
 -- ── 界面（中文标题，回调与原版一一对应）──────────────────────
-local secGBlock = tabGuest1337:Section({ Title = "自动格挡", Opened = true })
+-- 旧版 FlexSaken 自动格挡已被新版「格挡」引擎替换，这里只保留一个总开关
+local secGBlock = tabGuest1337:Section({ Title = "Guest1337", Opened = true })
 
-secGBlock:Toggle({ Title = "自动格挡", Type = "Checkbox", Flag = "g1337AutoBlock", Default = false,
-    Callback = function(v) pcall(function() G1337_settings.autoblock = v end) end })
-
-secGBlock:Toggle({ Title = "仅面朝杀手时触发", Type = "Checkbox", Flag = "g1337OnlyLooking", Default = true,
-    Callback = function(v) pcall(function() G1337_settings.onlyLooking = v end) end })
-
-secGBlock:Toggle({ Title = "墙体检测", Type = "Checkbox", Flag = "g1337WallCheck", Default = true,
-    Callback = function(v) pcall(function() G1337_settings.wallCheck = v end) end })
+local g1337ViaBlk = false
+secGBlock:Toggle({ Title = "Guest1337", Type = "Checkbox", Flag = "g1337AutoBlock", Default = false,
+    Description = "开启后直接使用「格挡」页签的新版自动格挡引擎（角色=Guest1337）",
+    Callback = function(v)
+        if not (BLK and BLK.apply) then return end
+        if v then
+            g1337ViaBlk = true
+            pcall(BLK.apply["blkChar"], "Guest1337")
+            pcall(BLK.apply["blkAuto"], true)
+            if win and win.Flags then
+                win.Flags.blkAuto = true
+                win.Flags.blkChar = "Guest1337"
+            end
+        elseif g1337ViaBlk then
+            g1337ViaBlk = false
+            pcall(BLK.apply["blkAuto"], false)
+            if win and win.Flags then win.Flags.blkAuto = false end
+        end
+    end })
 
 local secGPunch = tabGuest1337:Section({ Title = "自动拳击", Opened = true })
 
@@ -7501,7 +9450,7 @@ function applyConfigFromFlags()
         if type(win.Flags.plasmaAimOffset)=="number" then plasma_aimOffset=win.Flags.plasmaAimOffset end
         if GUEST1337.settings then
             local g = GUEST1337.settings
-            if win.Flags.g1337AutoBlock ~= nil then g.autoblock = win.Flags.g1337AutoBlock end
+            -- g1337AutoBlock 已由新版格挡引擎（blkAuto/blkChar）接管
             if win.Flags.g1337OnlyLooking ~= nil then g.onlyLooking = win.Flags.g1337OnlyLooking end
             if win.Flags.g1337WallCheck ~= nil then g.wallCheck = win.Flags.g1337WallCheck end
             if win.Flags.g1337Hd ~= nil then g.hd = win.Flags.g1337Hd end
@@ -7530,6 +9479,7 @@ function applyConfigFromFlags()
         if STATUS.applyFlags then STATUS.applyFlags(win.Flags) end
         if DODGE.applyFlags then DODGE.applyFlags(win.Flags) end
         if NIGHT.applyFlags then NIGHT.applyFlags(win.Flags) end
+        if BLK.applyFlags then BLK.applyFlags(win.Flags) end
         if PROJ.applyFlags then PROJ.applyFlags(win.Flags) end
         if ABIL.applyFlags then ABIL.applyFlags(win.Flags) end
         if VEER.applyFlags then VEER.applyFlags(win.Flags) end
