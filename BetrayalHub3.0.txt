@@ -1,4 +1,4 @@
-print("BetrayalHub3.0 loading...")
+print("BetrayalHub v3.0 loading...")
 
 -- ============================================================
 -- ERROR HANDLER
@@ -10,7 +10,7 @@ local function flashError(msg)
         if not gui then return end
         
         local errorGui = Instance.new("ScreenGui")
-        errorGui.Name = "BetrayalHub3.0_Error"
+        errorGui.Name = "BetrayalHub v3.0_Error"
         errorGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
         errorGui.Parent = gui
         
@@ -30,7 +30,7 @@ local function flashError(msg)
         local label = Instance.new("TextLabel")
         label.Size = UDim2.new(1, -20, 1, -20)
         label.Position = UDim2.new(0, 10, 0, 10)
-        label.Text = "⚠️ BetrayalHub3.0 运行出错\n\n" .. tostring(msg):sub(1, 150)
+        label.Text = "⚠️ BetrayalHub v3.0 运行出错\n\n" .. tostring(msg):sub(1, 150)
         label.TextColor3 = Color3.fromRGB(255, 200, 200)
         label.TextScaled = true
         label.BackgroundTransparency = 1
@@ -42,7 +42,7 @@ local function flashError(msg)
         local closeBtn = Instance.new("TextButton")
         closeBtn.Size = UDim2.new(0, 80, 0, 30)
         closeBtn.Position = UDim2.new(1, -90, 1, -40)
-        closeBtn.Text = "Dismiss"
+        closeBtn.Text = "关闭"
         closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
         closeBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
         closeBtn.BorderSizePixel = 0
@@ -61,7 +61,7 @@ local function flashError(msg)
             pcall(function() errorGui:Destroy() end)
         end)
     end)
-    if not ok then warn("[BetrayalHub3.0] flashError itself failed: " .. tostring(flashErr)) end
+    if not ok then warn("[BetrayalHub v3.0] flashError itself failed: " .. tostring(flashErr)) end
 end
 
 local success, err = pcall(function()
@@ -103,14 +103,14 @@ local function loadWindUI()
             if ok and result then
                 local ok2, ui = pcall(result)
                 if ok2 and ui then
-                    print("[BetrayalHub3.0] WindUI loaded from cache")
+                    print("[BetrayalHub v3.0] WindUI loaded from cache")
                     return ui
                 end
             end
         end
     end
     
-    print("[BetrayalHub3.0] Downloading WindUI...")
+    print("[BetrayalHub v3.0] Downloading WindUI...")
     local success, src = pcall(game.HttpGet, game, WIND_URL)
     if success and src and #src > 100 then
         pcall(function()
@@ -122,13 +122,13 @@ local function loadWindUI()
         if ok and result then
             local ok2, ui = pcall(result)
             if ok2 and ui then
-                print("[BetrayalHub3.0] WindUI downloaded and loaded")
+                print("[BetrayalHub v3.0] WindUI downloaded and loaded")
                 return ui
             end
         end
     end
     
-    print("[BetrayalHub3.0] Trying alternative WindUI URL...")
+    print("[BetrayalHub v3.0] Trying alternative WindUI URL...")
     local altURL = "https://raw.githubusercontent.com/Footagesus/WindUI/main/main.lua"
     local success2, src2 = pcall(game.HttpGet, game, altURL)
     if success2 and src2 and #src2 > 100 then
@@ -136,7 +136,7 @@ local function loadWindUI()
         if ok and result then
             local ok2, ui = pcall(result)
             if ok2 and ui then
-                print("[BetrayalHub3.0] WindUI loaded from alternative URL")
+                print("[BetrayalHub v3.0] WindUI loaded from alternative URL")
                 return ui
             end
         end
@@ -152,29 +152,83 @@ if not ui then
     error("WindUI is nil - cannot create window")
 end
 
+-- 是否为手机端（手机端不开亚克力模糊，避免掉帧）
+local isMobileUI = (function()
+    local ok, res = pcall(function() return svc.Input.TouchEnabled and not svc.Input.MouseEnabled end)
+    return ok and res
+end)()
+
 local win
-pcall(function()
-    win = ui:CreateWindow({
-        Title          = "BetrayalHub3.0",
-        Icon           = "sparkles",
-        Author         = " By Mitsuki And Samuel",
-        Folder         = "betrayalhub",
-        Size           = UDim2.fromOffset(350, 480),
-        Transparent    = false,
-        Theme          = "Crimson",
-        Resizable      = false,
-        SideBarWidth   = 150,
-        HideSearchBar  = true,
-        ScrollBarEnabled = false,
-        
-        KeySystem = {
-            Key = { "RELEASE" },
-            Note = "join the server for key its in Script",
-            URL = "https://discord.gg/H5GdzJA2Nb",
-            SaveKey = true,
-        },
-    })
-end)
+-- ── 「灵动岛」主题（Apple 深色风：纯黑底 + iOS 深灰卡片 + iOS 蓝 / 绿）+ 窗口创建 ──
+do
+    local ISLAND_NAME = "DynamicIsland"
+    local islandThemeReady = false
+    pcall(function()
+        ui:AddTheme({
+            Name = ISLAND_NAME,
+            Accent = Color3.fromHex("1C1C1E"),
+            Dialog = Color3.fromHex("1C1C1E"),
+            Background = Color3.fromHex("000000"),
+            Text = Color3.fromHex("FFFFFF"),
+            Placeholder = Color3.fromHex("8E8E93"),
+            Button = Color3.fromHex("3A3A3C"),
+            Icon = Color3.fromHex("AEAEB2"),
+            Toggle = Color3.fromHex("30D158"),
+            Slider = Color3.fromHex("0A84FF"),
+            Checkbox = Color3.fromHex("0A84FF"),
+            Primary = Color3.fromHex("0A84FF"),
+            PanelBackground = Color3.fromHex("FFFFFF"),
+            PanelBackgroundTransparency = 0.95,
+            ElementBackground = Color3.fromHex("1C1C1E"),
+            ElementBackgroundTransparency = 0,
+            LabelBackground = Color3.fromHex("000000"),
+            LabelBackgroundTransparency = 0.8,
+        })
+        if ui.Themes and ui.Themes[ISLAND_NAME] then islandThemeReady = true end
+    end)
+    local themeName = islandThemeReady and ISLAND_NAME or "Violet"
+
+    -- 美化后的窗口参数（主题 / 圆角 / 阴影 / 桌面端模糊）
+    pcall(function()
+        win = ui:CreateWindow({
+            Title          = "BetrayalHub v3.0",
+            Icon           = "sparkles",
+            IconSize       = 24,
+            Author         = " By Mitsuki And Samuel",
+            Folder         = "betrayalhub",
+            Size           = UDim2.fromOffset(560, 480),
+            Transparent    = false,
+            Theme          = themeName,
+            Resizable      = false,
+            SideBarWidth   = 150,
+            HideSearchBar  = true,
+            ScrollBarEnabled = false,
+            Radius         = 24,
+            ElementsRadius = 18,
+            ShadowTransparency = 0.45,
+            Topbar         = { Height = 48, ButtonsType = "Default" },
+            Acrylic        = not isMobileUI,
+        })
+    end)
+    -- 兜底：若美化参数在上面的 WindUI 版本上不可用，退回原始参数再建一次，保证不报错
+    if not win then
+        pcall(function()
+            win = ui:CreateWindow({
+                Title          = "BetrayalHub v3.0",
+                Icon           = "sparkles",
+                Author         = " By Mitsuki And Samuel",
+                Folder         = "betrayalhub",
+                Size           = UDim2.fromOffset(350, 480),
+                Transparent    = false,
+                Theme          = "Crimson",
+                Resizable      = false,
+                SideBarWidth   = 150,
+                HideSearchBar  = true,
+                ScrollBarEnabled = false,
+            })
+        end)
+    end
+end
 
 if not win then
     error("Failed to create window - WindUI may be incompatible")
@@ -184,20 +238,522 @@ local ConfigManager = win.ConfigManager
 local v1prConfig = ConfigManager:CreateConfig("betrayalhub")
 
 win:SetToggleKey(Enum.KeyCode.L)
-pcall(function() ui:SetFont("rbxasset://fonts/families/AccanthisADFStd.json") end)
+pcall(function() ui:SetFont("rbxasset://fonts/families/GothamSSm.json") end)
+
+-- ============================================================
+-- 灵动岛悬浮按钮（Apple Dynamic Island 风格，替代 WindUI 自带 OpenButton）
+--   · 收起：半透明黑色小胶囊（星形图标 + 名字，140×30）
+--   · 轻点：弹簧式展开成黑色胶囊（标题 + “点按打开面板”），再点一次打开面板
+--   · 展开后 4 秒无操作自动收起
+--   · 闲置 3 秒 → 自动向上收起，贴到屏幕顶边只露一条小把手
+--   · 轻点顶边小把手即可重新滑下来（位置固定顶部居中，不可拖动）
+--   · 面板打开时自动隐藏，关闭面板后重新出现；脚本销毁时一起销毁
+-- ============================================================
+local bhIslandSG = nil
+local bhIslandOK = false
 
 pcall(function()
-    win:EditOpenButton({
-        Title          = "BetrayalHub3.0",
-        Icon           = "sparkles",
-        CornerRadius   = UDim.new(0, 16),
-        StrokeThickness = 0,
-        Color = ColorSequence.new(Color3.fromHex("000000"), Color3.fromHex("000000")),
-        OnlyMobile = false,
-        Enabled    = true,
-        Draggable  = true,
-    })
+    local playerGui = lp:FindFirstChild("PlayerGui") or lp:WaitForChild("PlayerGui", 5)
+    if not playerGui then return end
+    local old = playerGui:FindFirstChild("BH_DynamicIsland")
+    if old then old:Destroy() end
+
+    local COLLAPSED = UDim2.fromOffset(140, 30)
+    local EXPANDED  = UDim2.fromOffset(188, 56)
+    local TUCK_SIZE = UDim2.fromOffset(72, 30)
+    local TUCK_POS  = UDim2.new(0.5, 0, 0, -19)   -- 收到屏幕顶边外面，只露 11 像素当把手
+
+    local BG_FULL, BG_TUCK = 0.15, 0.5
+    local STROKE_FULL, STROKE_TUCK = 0.86, 0.95
+
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "BH_DynamicIsland"
+    sg.ResetOnSpawn = false
+    sg.IgnoreGuiInset = true
+    sg.DisplayOrder = 99999
+    sg.Parent = playerGui
+    bhIslandSG = sg
+
+    local island = Instance.new("Frame")
+    island.Name = "Island"
+    island.AnchorPoint = Vector2.new(0.5, 0)
+    island.Position = UDim2.new(0.5, 0, 0, 10)
+    island.Size = COLLAPSED
+    island.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    island.BackgroundTransparency = BG_FULL
+    island.BorderSizePixel = 0
+    island.ClipsDescendants = true
+    island.Active = true
+    island.Parent = sg
+
+    local islandCorner = Instance.new("UICorner")
+    islandCorner.CornerRadius = UDim.new(1, 0)
+    islandCorner.Parent = island
+
+    local islandStroke = Instance.new("UIStroke")
+    islandStroke.Thickness = 1
+    islandStroke.Color = Color3.fromRGB(255, 255, 255)
+    islandStroke.Transparency = STROKE_FULL
+    islandStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    islandStroke.Parent = island
+
+    local islandScale = Instance.new("UIScale")
+    islandScale.Scale = 1
+    islandScale.Parent = island
+
+    -- 图标：先用几何图形拼一个白色四角星占位；等 WindUI 自带图标加载好后替换成同款星形
+    local iconHolders = {}
+    local function makeIconHolder(parent, px)
+        local holder = Instance.new("Frame")
+        holder.Name = "Icon"
+        holder.BackgroundTransparency = 1
+        holder.Size = UDim2.fromOffset(px, px)
+        holder.Parent = parent
+
+        local big = Instance.new("Frame")
+        big.Name = "StarBig"
+        big.AnchorPoint = Vector2.new(0.5, 0.5)
+        big.Position = UDim2.new(0.45, 0, 0.55, 0)
+        big.Size = UDim2.fromOffset(math.floor(px * 0.62), math.floor(px * 0.62))
+        big.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        big.BorderSizePixel = 0
+        big.Rotation = 45
+        big.Parent = holder
+        local bigCorner = Instance.new("UICorner")
+        bigCorner.CornerRadius = UDim.new(0, math.max(2, math.floor(px * 0.16)))
+        bigCorner.Parent = big
+
+        local small = Instance.new("Frame")
+        small.Name = "StarSmall"
+        small.AnchorPoint = Vector2.new(0.5, 0.5)
+        small.Position = UDim2.new(0.86, 0, 0.2, 0)
+        small.Size = UDim2.fromOffset(math.max(4, math.floor(px * 0.24)), math.max(4, math.floor(px * 0.24)))
+        small.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+        small.BorderSizePixel = 0
+        small.Rotation = 45
+        small.Parent = holder
+        local smallCorner = Instance.new("UICorner")
+        smallCorner.CornerRadius = UDim.new(0, 1)
+        smallCorner.Parent = small
+
+        table.insert(iconHolders, holder)
+        return holder
+    end
+
+    -- 把 WindUI 里真正的星形图标整份克隆过来（含它的多层图层），统一染成白色
+    local function applyIslandIcon(template)
+        if not template then return end
+        for _, holder in ipairs(iconHolders) do
+            if holder and holder.Parent then
+                pcall(function()
+                    for _, ch in ipairs(holder:GetChildren()) do
+                        if ch:IsA("Frame") then ch:Destroy() end
+                    end
+                    local clone = template:Clone()
+                    clone.Size = UDim2.new(1, 0, 1, 0)
+                    if clone:IsA("ImageLabel") then
+                        clone.BackgroundTransparency = 1
+                        clone.ImageColor3 = Color3.fromRGB(255, 255, 255)
+                    end
+                    for _, d in ipairs(clone:GetDescendants()) do
+                        if d:IsA("ImageLabel") then d.ImageColor3 = Color3.fromRGB(255, 255, 255) end
+                    end
+                    clone.Parent = holder
+                end)
+            end
+        end
+    end
+
+    -- 收起态（完整）：小胶囊内容
+    local compact = Instance.new("Frame")
+    compact.Name = "Compact"
+    compact.BackgroundTransparency = 1
+    compact.Size = UDim2.new(1, 0, 1, 0)
+    compact.Parent = island
+
+    local cIcon = makeIconHolder(compact, 14)
+    cIcon.AnchorPoint = Vector2.new(0, 0.5)
+    cIcon.Position = UDim2.new(0, 10, 0.5, 0)
+
+    local cTitle = Instance.new("TextLabel")
+    cTitle.Name = "Title"
+    cTitle.BackgroundTransparency = 1
+    cTitle.Text = "BetrayalHub v3.0"
+    cTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    cTitle.TextSize = 11
+    cTitle.Font = Enum.Font.GothamBold
+    cTitle.TextXAlignment = Enum.TextXAlignment.Left
+    cTitle.TextTruncate = Enum.TextTruncate.AtEnd
+    cTitle.AnchorPoint = Vector2.new(0, 0.5)
+    cTitle.Position = UDim2.new(0, 30, 0.5, 0)
+    cTitle.Size = UDim2.new(1, -38, 0, 14)
+    cTitle.Parent = compact
+
+    -- 展开态：大胶囊内容（图标 + 自动垂直居中的标题列 + 右侧指示点）
+    local detail = Instance.new("Frame")
+    detail.Name = "Detail"
+    detail.BackgroundTransparency = 1
+    detail.Size = UDim2.new(1, 0, 1, 0)
+    detail.Visible = false
+    detail.Parent = island
+
+    local dIcon = makeIconHolder(detail, 18)
+    dIcon.AnchorPoint = Vector2.new(0, 0.5)
+    dIcon.Position = UDim2.new(0, 13, 0.5, 0)
+
+    local dTextCol = Instance.new("Frame")
+    dTextCol.Name = "TextCol"
+    dTextCol.BackgroundTransparency = 1
+    dTextCol.Position = UDim2.new(0, 38, 0, 0)
+    dTextCol.Size = UDim2.new(1, -54, 1, 0)
+    dTextCol.Parent = detail
+
+    local dList = Instance.new("UIListLayout")
+    dList.FillDirection = Enum.FillDirection.Vertical
+    dList.SortOrder = Enum.SortOrder.LayoutOrder
+    dList.VerticalAlignment = Enum.VerticalAlignment.Center
+    dList.HorizontalAlignment = Enum.HorizontalAlignment.Left
+    dList.Padding = UDim.new(0, 2)
+    dList.Parent = dTextCol
+
+    local dTitle = Instance.new("TextLabel")
+    dTitle.Name = "Title"
+    dTitle.LayoutOrder = 1
+    dTitle.BackgroundTransparency = 1
+    dTitle.Text = "BetrayalHub v3.0"
+    dTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    dTitle.TextSize = 13
+    dTitle.Font = Enum.Font.GothamBold
+    dTitle.TextXAlignment = Enum.TextXAlignment.Left
+    dTitle.TextYAlignment = Enum.TextYAlignment.Center
+    dTitle.Size = UDim2.new(1, 0, 0, 17)
+    dTitle.Parent = dTextCol
+
+    local dSub = Instance.new("TextLabel")
+    dSub.Name = "Sub"
+    dSub.LayoutOrder = 2
+    dSub.BackgroundTransparency = 1
+    dSub.Text = "点按打开面板"
+    dSub.TextColor3 = Color3.fromRGB(172, 172, 182)
+    dSub.TextSize = 10
+    dSub.Font = Enum.Font.GothamMedium
+    dSub.TextXAlignment = Enum.TextXAlignment.Left
+    dSub.TextYAlignment = Enum.TextYAlignment.Center
+    dSub.Size = UDim2.new(1, 0, 0, 13)
+    dSub.Parent = dTextCol
+
+    -- 展开态右侧小指示点（灵动岛式点缀）
+    local dDot = Instance.new("Frame")
+    dDot.Name = "Dot"
+    dDot.AnchorPoint = Vector2.new(1, 0.5)
+    dDot.Position = UDim2.new(1, -12, 0.5, 0)
+    dDot.Size = UDim2.fromOffset(6, 6)
+    dDot.BackgroundColor3 = Color3.fromRGB(167, 139, 250)
+    dDot.BorderSizePixel = 0
+    dDot.Parent = detail
+    local dDotCorner = Instance.new("UICorner")
+    dDotCorner.CornerRadius = UDim.new(1, 0)
+    dDotCorner.Parent = dDot
+
+    -- 顶边收起时露出来的小把手（像苹果灵动岛/刘海的那条小横线）
+    local tuckHint = Instance.new("Frame")
+    tuckHint.Name = "TuckHint"
+    tuckHint.AnchorPoint = Vector2.new(0.5, 1)
+    tuckHint.Position = UDim2.new(0.5, 0, 1, -4)
+    tuckHint.Size = UDim2.fromOffset(26, 3)
+    tuckHint.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    tuckHint.BackgroundTransparency = 0.55
+    tuckHint.BorderSizePixel = 0
+    tuckHint.Visible = false
+    tuckHint.Parent = island
+    local tuckHintCorner = Instance.new("UICorner")
+    tuckHintCorner.CornerRadius = UDim.new(1, 0)
+    tuckHintCorner.Parent = tuckHint
+
+    -- ── 状态机 ─────────────────────────────────────────────
+    -- stage: "full" 正常收起态（半透明小胶囊）| "tucked" 已收到屏幕顶边只露一个小把手
+    local expanded = false
+    local stage = "full"
+    local homePos = UDim2.new(0.5, 0, 0, 10)   -- 固定原位：屏幕顶部居中，不可拖动
+    local expandToken = 0
+    local idleToken = 0
+    local dragging, dragStart, moved, dragInput = false, nil, false, nil
+
+    local function applyVis()
+        detail.Visible = expanded
+        compact.Visible = (not expanded) and stage == "full"
+        tuckHint.Visible = (stage == "tucked") and (not expanded)
+    end
+
+    local function collapse(instant)
+        expanded = false
+        stage = "full"
+        applyVis()
+        if instant then
+            island.Position = homePos
+            island.Size = COLLAPSED
+            island.BackgroundTransparency = BG_FULL
+            islandStroke.Transparency = STROKE_FULL
+            islandScale.Scale = 1
+        else
+            local info = TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+            svc.TweenService:Create(island, info, { Size = COLLAPSED, BackgroundTransparency = BG_FULL }):Play()
+            svc.TweenService:Create(islandStroke, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Transparency = STROKE_FULL }):Play()
+            svc.TweenService:Create(islandScale, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+        end
+    end
+
+    -- 收到屏幕顶边（向上收起，像手机游戏空间的侧边收起 / 灵动岛收进刘海）
+    local function tuck(instant)
+        if expanded then return end
+        stage = "tucked"
+        applyVis()
+        if instant then
+            island.Position = TUCK_POS
+            island.Size = TUCK_SIZE
+            island.BackgroundTransparency = BG_TUCK
+            islandStroke.Transparency = STROKE_TUCK
+            islandScale.Scale = 1
+        else
+            local info = TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+            svc.TweenService:Create(island, info, { Position = TUCK_POS, Size = TUCK_SIZE, BackgroundTransparency = BG_TUCK }):Play()
+            svc.TweenService:Create(islandStroke, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Transparency = STROKE_TUCK }):Play()
+            svc.TweenService:Create(islandScale, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+        end
+    end
+
+    -- 触碰灵动岛时调用：若在顶边收起则立刻回到玩家停放的正常收起态，并重置闲置计时
+    -- instant=true 用于按下瞬间（避免和拖动/弹性展开动画打架）
+    local function wake(instant)
+        idleToken = idleToken + 1
+        if stage ~= "full" and not expanded then
+            stage = "full"
+            applyVis()
+            if instant then
+                island.Position = homePos
+                island.Size = COLLAPSED
+                island.BackgroundTransparency = BG_FULL
+                islandStroke.Transparency = STROKE_FULL
+                islandScale.Scale = 1
+            else
+                local info = TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+                svc.TweenService:Create(island, info, { Position = homePos, Size = COLLAPSED, BackgroundTransparency = BG_FULL }):Play()
+                svc.TweenService:Create(islandStroke, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Transparency = STROKE_FULL }):Play()
+                svc.TweenService:Create(islandScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+            end
+        end
+    end
+
+    -- 闲置计时：3 秒无操作 → 自动向上收起，贴到屏幕顶边只露一条小把手
+    local function scheduleIdle()
+        idleToken = idleToken + 1
+        local token = idleToken
+        task.delay(3, function()
+            if token ~= idleToken then return end
+            if not sg.Enabled or dragging then return end
+            pcall(function()
+                if expanded then collapse(false) end
+            end)
+            task.delay(0.35, function()
+                if token ~= idleToken then return end
+                if not sg.Enabled or dragging or expanded then return end
+                pcall(tuck, false)
+            end)
+        end)
+    end
+
+    local function expand()
+        if expanded then return end
+        expanded = true
+        stage = "full"
+        applyVis()
+        -- 弹簧式展开（Back 缓动带一点过冲，像灵动岛那样“弹”开）
+        svc.TweenService:Create(island, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = EXPANDED, BackgroundTransparency = BG_FULL }):Play()
+        svc.TweenService:Create(islandStroke, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Transparency = STROKE_FULL }):Play()
+        islandScale.Scale = 0.92
+        svc.TweenService:Create(islandScale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+        expandToken = expandToken + 1
+        local token = expandToken
+        task.delay(4, function()
+            if token == expandToken and expanded then
+                pcall(collapse, false)
+                pcall(scheduleIdle)
+            end
+        end)
+    end
+
+    local function openPanel()
+        collapse(false)
+        pcall(function()
+            if win then win:Open() end
+        end)
+    end
+
+    local function onTap()
+        if expanded then
+            openPanel()
+        else
+            expand()
+        end
+    end
+
+    -- 轻点判定（灵动岛固定在屏幕顶部居中位置，不可拖动；滑动手势超过 16 像素不算点击）
+    island.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            pcall(wake, true)   -- 若已收到顶边，按下瞬间先滑回原位（不播动画）
+            dragging = true
+            moved = false
+            dragInput = input
+            dragStart = input.Position
+        end
+    end)
+
+    local conns = {}
+    table.insert(conns, svc.Input.InputChanged:Connect(function(input)
+        if not dragging then return end
+        if input.UserInputType == Enum.UserInputType.Touch and dragInput and input ~= dragInput then return end
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            local delta = input.Position - dragStart
+            if delta and (math.abs(delta.X) > 16 or math.abs(delta.Y) > 16) then moved = true end
+        end
+    end))
+    table.insert(conns, svc.Input.InputEnded:Connect(function(input)
+        if not dragging then return end
+        if dragInput and input ~= dragInput and input.UserInputType == Enum.UserInputType.Touch then return end
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+            dragInput = nil
+            if not moved then pcall(onTap) end
+            pcall(scheduleIdle)
+        end
+    end))
+
+    -- 与面板联动：面板打开则隐藏灵动岛，关闭则重新出现（收起态）
+    pcall(function()
+        win:OnOpen(function()
+            pcall(function() sg.Enabled = false end)
+        end)
+        win:OnClose(function()
+            pcall(function()
+                collapse(true)
+                sg.Enabled = true
+                scheduleIdle()
+            end)
+        end)
+        win:OnDestroy(function()
+            pcall(function()
+                for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+                if sg then sg:Destroy() end
+            end)
+        end)
+    end)
+
+    -- 初始状态：WindUI 建窗后会自动弹出面板，这里把它静默关掉（不闪一下），
+    -- 只显示灵动岛，由玩家自己轻点灵动岛来打开面板
+    sg.Enabled = true
+    pcall(scheduleIdle)
+    task.spawn(function()
+        local bootLock = true
+        local bootConns = {}
+        local function bootHide()
+            pcall(function()
+                local m = win and win.UIElements and win.UIElements.Main
+                if m then
+                    local mm = m:FindFirstChild("Main")
+                    if mm and mm.Visible then mm.Visible = false end
+                    if m.Visible then m.Visible = false end
+                end
+            end)
+        end
+        pcall(function()
+            local m = win and win.UIElements and win.UIElements.Main
+            if m then
+                table.insert(bootConns, m:GetPropertyChangedSignal("Visible"):Connect(function()
+                    if bootLock then bootHide() end
+                end))
+                local mm = m:FindFirstChild("Main")
+                if mm then
+                    table.insert(bootConns, mm:GetPropertyChangedSignal("Visible"):Connect(function()
+                        if bootLock then bootHide() end
+                    end))
+                end
+            end
+        end)
+        task.wait(0.5)
+        pcall(bootHide)
+        pcall(function() win:Close() end)
+        task.wait(0.8)
+        pcall(bootHide)
+        pcall(function() if win.Closed ~= true then win:Close() end end)
+        task.wait(0.1)
+        pcall(bootHide)
+        bootLock = false
+        for _, c in ipairs(bootConns) do pcall(function() c:Disconnect() end) end
+    end)
+
+    -- 异步：WindUI 的星形图标是延迟生成的（Frame 里套 ImageLabel），加载好后把占位星形换成同款图标
+    task.spawn(function()
+        for _ = 1, 80 do
+            local found = nil
+            pcall(function()
+                local mainBtn = win and win.OpenButtonMain
+                local tbtn = mainBtn and mainBtn.Button and mainBtn.Button.TextButton
+                if tbtn then
+                    for _, ch in ipairs(tbtn:GetChildren()) do
+                        if ch:IsA("Frame") then
+                            local im = ch:FindFirstChildOfClass("ImageLabel")
+                            if im and im.Image ~= "" then
+                                found = ch
+                                break
+                            end
+                        elseif ch:IsA("ImageLabel") and ch.Image ~= "" then
+                            found = ch
+                            break
+                        end
+                    end
+                end
+            end)
+            if found then
+                pcall(applyIslandIcon, found)
+                break
+            end
+            task.wait(0.5)
+        end
+    end)
+
+    bhIslandOK = true
 end)
+
+if not bhIslandOK and bhIslandSG then
+    pcall(function() bhIslandSG:Destroy() end)
+    bhIslandSG = nil
+end
+
+if bhIslandOK then
+    -- 关闭 WindUI 自带悬浮球，改用灵动岛
+    pcall(function()
+        win:EditOpenButton({ Enabled = false })
+        if win.OpenButtonMain then win.OpenButtonMain:Visible(false) end
+    end)
+else
+    -- 兜底：灵动岛创建失败时，把 WindUI 自带悬浮球改成黑色胶囊，保证一定有打开入口
+    pcall(function()
+        win:EditOpenButton({
+            Title          = "BetrayalHub v3.0",
+            Icon           = "sparkles",
+            CornerRadius   = UDim.new(1, 0),
+            StrokeThickness = 0,
+            Color = ColorSequence.new(Color3.fromRGB(0, 0, 0), Color3.fromRGB(18, 18, 22)),
+            OnlyMobile = false,
+            Enabled    = true,
+            Draggable  = true,
+        })
+        if win.OpenButtonMain and win.OpenButtonMain.Button then
+            win.OpenButtonMain.Button.BackgroundTransparency = 0
+            win.OpenButtonMain.Button.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        end
+    end)
+end
 
 -- ============================================================
 -- UTILITY FUNCTIONS
@@ -316,13 +872,14 @@ end
 local LANG = {}
 LANG.timerZH,  LANG.timerEN  = uiLangMap({ Middle = "居中", Right = "靠右" })
 LANG.deviceZH, LANG.deviceEN = uiLangMap({ PC = "电脑", Mobile = "手机", Console = "主机" })
-LANG.eaimZH,   LANG.eaimEN   = uiLangMap({ ["HRP Aimbot"] = "按角色位置", ["Camera Aimbot"] = "按摄像机", ["Camera + Character"] = "摄像机 + 角色" })
-LANG.etgtZH,   LANG.etgtEN   = uiLangMap({ ["Low HP"] = "血量最低", Closest = "距离最近" })
 LANG.predZH,   LANG.predEN   = uiLangMap({ Velocity = "按速度", Ping = "按延迟", Look = "按视角", LookPing = "视角 + 延迟" })
 LANG.abevZH,   LANG.abevEN   = uiLangMap({ Normal = "普通", ["360"] = "360 旋转" })
 LANG.ablkZH,   LANG.ablkEN   = uiLangMap({ Block = "格挡", Charge = "冲刺", Clone = "分身" })
 LANG.ttbtZH,   LANG.ttbtEN   = uiLangMap({ Lerp = "平滑移动", Teleport = "瞬移", Aim = "仅转向" })
 LANG.ttrmZH,   LANG.ttrmEN   = uiLangMap({ Around = "周围任意角度", Behind = "必须在背后" })
+LANG.jdaimZH,  LANG.jdaimEN  = uiLangMap({ ["HumanoidRoot Lock"] = "锁角色", ["Camera Lock"] = "锁摄像机", ["HumanoidRoot Lock + Camera Lock"] = "锁角色 + 锁摄像机" })
+LANG.plkZH,    LANG.plkEN    = uiLangMap({ ["HumanoidRoot Lock"] = "锁角色", ["Camera Lock"] = "锁摄像机", ["HumanoidRoot Lock + Camera Lock"] = "锁角色 + 锁摄像机" })
+LANG.uiThemeZH, LANG.uiThemeEN = uiLangMap({ DynamicIsland = "灵动岛", Dark = "深色", Light = "浅色", Crimson = "绯红", Rose = "玫瑰", Red = "红色", Plant = "森绿", Emerald = "翡翠", Amber = "琥珀", Sky = "天空蓝", Indigo = "靛蓝", Violet = "紫罗兰", Midnight = "午夜蓝", MonokaiPro = "莫奈", CottonCandy = "棉花糖", Mellowsi = "暖棕", Rainbow = "彩虹" })
 
 -- ============================================================
 -- SETTINGS TAB
@@ -673,11 +1230,11 @@ secQTE:Slider({
 })
 
 -- Interface Settings
-local secInterface = tabSettings:Section({ Title = "界面", Opened = true })
+local secInterface = tabSettings:Section({ Title = "界面与聊天", Opened = true })
 
 -- Spoof Usernames
 local spoofActive = false
-local spoofText   = "BetrayalHub3.0"
+local spoofText   = "BetrayalHub v3.0"
 local spoofCache  = {}
 local spoofConns  = {}
 
@@ -817,7 +1374,7 @@ local function toggleJump(enabled)
             if jump then
                 jumpBackup = jump:Clone()
                 jump:Destroy()
-                print("[BetrayalHub3.0] Jump button disabled!")
+                print("[BetrayalHub v3.0] Jump button disabled!")
             end
             if hum then
                 hum.JumpPower = 0
@@ -827,7 +1384,7 @@ local function toggleJump(enabled)
             if jumpBackup then
                 local newJump = jumpBackup:Clone()
                 newJump.Parent = frame
-                print("[BetrayalHub3.0] Jump button enabled!")
+                print("[BetrayalHub v3.0] Jump button enabled!")
             end
             if hum then
                 hum.JumpPower = 50
@@ -1054,7 +1611,7 @@ do
         local Ac2=Instance.new("Frame"); Ac2.Size=UDim2.new(1,0,0,2); Ac2.BackgroundColor3=Color3.fromRGB(80,140,255); Ac2.BorderSizePixel=0; Ac2.Parent=Panel2
         local Hdr2=Instance.new("Frame"); Hdr2.Size=UDim2.new(1,0,0,34); Hdr2.Position=UDim2.new(0,0,0,2); Hdr2.BackgroundTransparency=1; Hdr2.Parent=Panel2
         local HTit2=Instance.new("TextLabel"); HTit2.Size=UDim2.new(1,-36,1,0); HTit2.Position=UDim2.new(0,10,0,0)
-        HTit2.Text="Emotes"; HTit2.TextSize=14; HTit2.Font=Enum.Font.GothamBold
+        HTit2.Text="表情动作"; HTit2.TextSize=14; HTit2.Font=Enum.Font.GothamBold
         HTit2.TextColor3=Color3.fromRGB(220,220,235); HTit2.BackgroundTransparency=1
         HTit2.TextXAlignment=Enum.TextXAlignment.Left; HTit2.Parent=Hdr2
         local CX2=Instance.new("TextButton"); CX2.Size=UDim2.new(0,26,0,26); CX2.Position=UDim2.new(1,-30,0,4)
@@ -1062,7 +1619,7 @@ do
         CX2.TextColor3=Color3.fromRGB(140,140,160); CX2.BackgroundColor3=Color3.fromRGB(30,30,42)
         CX2.AutoButtonColor=false; CX2.BorderSizePixel=0; CX2.Parent=Hdr2; rnd2(CX2,6)
         local Srch2=Instance.new("TextBox"); Srch2.Size=UDim2.new(1,-12,0,28); Srch2.Position=UDim2.new(0,6,0,38)
-        Srch2.PlaceholderText="Search..."; Srch2.Text=""
+        Srch2.PlaceholderText="搜索..."; Srch2.Text=""
         Srch2.TextColor3=Color3.fromRGB(210,210,225); Srch2.PlaceholderColor3=Color3.fromRGB(90,90,110)
         Srch2.TextSize=12; Srch2.Font=Enum.Font.Gotham; Srch2.BackgroundColor3=Color3.fromRGB(24,24,34)
         Srch2.BorderSizePixel=0; Srch2.ClearTextOnFocus=false; Srch2.Parent=Panel2; rnd2(Srch2,6)
@@ -1078,7 +1635,7 @@ do
         local Dv2=Instance.new("Frame"); Dv2.Size=UDim2.new(1,0,0,1); Dv2.Position=UDim2.new(0,0,1,-37)
         Dv2.BackgroundColor3=Color3.fromRGB(36,36,50); Dv2.BorderSizePixel=0; Dv2.Parent=Panel2
         local Stp2=Instance.new("TextButton"); Stp2.Size=UDim2.new(1,0,0,36); Stp2.Position=UDim2.new(0,0,1,-36)
-        Stp2.Text="■  Stop Emote"; Stp2.TextSize=12; Stp2.Font=Enum.Font.GothamBold
+        Stp2.Text="■  停止表情"; Stp2.TextSize=12; Stp2.Font=Enum.Font.GothamBold
         Stp2.TextColor3=Color3.fromRGB(255,100,100); Stp2.BackgroundColor3=Color3.fromRGB(22,14,14)
         Stp2.AutoButtonColor=false; Stp2.BorderSizePixel=0; Stp2.Parent=Panel2
         Stp2.MouseEnter:Connect(function() tw2(Stp2,0.1,{BackgroundColor3=Color3.fromRGB(40,16,16)}) end)
@@ -1110,7 +1667,7 @@ do
                 end
             end
             if n==0 then
-                local e=Instance.new("TextLabel"); e.Size=UDim2.new(1,0,0,28); e.Text="None found"
+                local e=Instance.new("TextLabel"); e.Size=UDim2.new(1,0,0,28); e.Text="未找到表情"
                 e.TextColor3=Color3.fromRGB(90,90,110); e.TextSize=11; e.Font=Enum.Font.Gotham
                 e.BackgroundTransparency=1; e.TextXAlignment=Enum.TextXAlignment.Center; e.Parent=Scrl2
                 table.insert(rows2,e)
@@ -1282,7 +1839,7 @@ local function antiLagsRun()
 end
 
 secPerf:Button({
-    Title = "Anti Lags",
+    Title = "防卡顿",
     Callback = function() pcall(antiLagsRun) end
 })
 
@@ -1599,6 +2156,19 @@ do
             type(night) == "table" and night or {}
     end
 
+    local NIGHT_BRIGHT = {
+        ClockTime = 14,
+        Brightness = 2,
+        Ambient = Color3.fromRGB(140, 140, 140),
+        OutdoorAmbient = Color3.fromRGB(140, 140, 140),
+        ColorShift_Top = Color3.fromRGB(0, 0, 0),
+        ColorShift_Bottom = Color3.fromRGB(0, 0, 0),
+        ExposureCompensation = 0,
+        FogEnd = 1000,
+        FogStart = 0,
+        FogColor = Color3.fromRGB(192, 192, 192),
+    }
+
     local function saveLighting()
         nightState.LightSaved = {
             ClockTime = nightLighting.ClockTime,
@@ -1609,14 +2179,21 @@ do
             ColorShift_Bottom = nightLighting.ColorShift_Bottom,
             ExposureCompensation = nightLighting.ExposureCompensation,
             FogEnd = nightLighting.FogEnd,
+            FogStart = nightLighting.FogStart,
+            FogColor = nightLighting.FogColor,
         }
     end
+    pcall(saveLighting)
 
     local function lightingIsDark()
         local a = nightLighting.Ambient
         local o = nightLighting.OutdoorAmbient
         local sum = a.R + a.G + a.B + o.R + o.G + o.B
-        return sum <= 0.7
+        if sum <= 0.7 then return true end
+        if nightLighting.ExposureCompensation <= -1 then return true end
+        if nightLighting.FogEnd <= 120 then return true end
+        if nightLighting.Brightness <= 0.6 then return true end
+        return false
     end
 
     local function unhideTagged(cfg)
@@ -1670,14 +2247,29 @@ do
 
     local function restoreLighting(cfg)
         local saved = nightState.LightSaved
-        if not saved then return end
+        local base = saved or NIGHT_BRIGHT
+        local bright = NIGHT_BRIGHT
         pcall(function()
-            nightLighting.ClockTime = saved.ClockTime
-            nightLighting.Ambient = saved.Ambient
-            nightLighting.OutdoorAmbient = saved.OutdoorAmbient
-            nightLighting.Brightness = saved.Brightness
-            nightLighting.ColorShift_Top = saved.ColorShift_Top
-            nightLighting.ColorShift_Bottom = saved.ColorShift_Bottom
+            nightLighting.ClockTime = base.ClockTime or bright.ClockTime
+            nightLighting.Ambient = base.Ambient or bright.Ambient
+            nightLighting.OutdoorAmbient = base.OutdoorAmbient or bright.OutdoorAmbient
+            nightLighting.Brightness = base.Brightness or bright.Brightness
+            nightLighting.ColorShift_Top = base.ColorShift_Top or bright.ColorShift_Top
+            nightLighting.ColorShift_Bottom = base.ColorShift_Bottom or bright.ColorShift_Bottom
+            nightLighting.ExposureCompensation = base.ExposureCompensation or 0
+            nightLighting.FogEnd = base.FogEnd or bright.FogEnd
+            nightLighting.FogStart = base.FogStart or 0
+            nightLighting.FogColor = base.FogColor or bright.FogColor
+            -- 兜底：无论存档值如何，只要画面还是暗的就强制拉到可见亮度
+            local a, o = nightLighting.Ambient, nightLighting.OutdoorAmbient
+            if (a.R + a.G + a.B + o.R + o.G + o.B) <= 0.7 then
+                nightLighting.Ambient = bright.Ambient
+                nightLighting.OutdoorAmbient = bright.OutdoorAmbient
+            end
+            if nightLighting.ExposureCompensation < 0 then nightLighting.ExposureCompensation = 0 end
+            if nightLighting.FogEnd < 300 then nightLighting.FogEnd = bright.FogEnd end
+            if nightLighting.Brightness < 1 then nightLighting.Brightness = bright.Brightness end
+            if nightLighting.ClockTime < 6 or nightLighting.ClockTime > 18 then nightLighting.ClockTime = bright.ClockTime end
         end)
     end
 
@@ -1696,26 +2288,49 @@ do
         end
     end
 
+    local function isNightfallName(name)
+        local n = string.lower(name or "")
+        return string.find(n, "nightfall", 1, true) ~= nil
+            or string.find(n, "blackout", 1, true) ~= nil
+            or string.find(n, "nightblind", 1, true) ~= nil
+            or n == "invertedball" or n == "nightfallscream"
+    end
+
     local function collectNightfallOverlays()
         local list = {}
-        local roots = { svc.WS.CurrentCamera, svc.WS, lp:FindFirstChildOfClass("PlayerGui") }
+        local seen = {}
+        local function add(inst)
+            if inst and not seen[inst] then seen[inst] = true; list[#list + 1] = inst end
+        end
+        local roots = { svc.WS.CurrentCamera, svc.WS }
         for _, root in ipairs(roots) do
             if root then
                 for _, child in ipairs(root:GetChildren()) do
-                    local n = string.lower(child.Name)
-                    if string.find(n, "nightfall", 1, true) or n == "invertedball"
-                        or n == "blackout" or n == "nightfallscream" then
-                        list[#list + 1] = child
-                    end
-                    if child:IsA("ScreenGui") then
-                        for _, sub in ipairs(child:GetChildren()) do
-                            local sn = string.lower(sub.Name)
-                            if string.find(sn, "nightfall", 1, true) or sn == "blackout" then
-                                list[#list + 1] = sub
+                    if isNightfallName(child.Name) then add(child) end
+                end
+            end
+        end
+        local pgui = lp:FindFirstChildOfClass("PlayerGui")
+        if pgui then
+            local cam = svc.WS.CurrentCamera
+            local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+            for _, d in ipairs(pgui:GetDescendants()) do
+                pcall(function()
+                    if isNightfallName(d.Name) then
+                        if d:IsA("GuiObject") or d:IsA("ScreenGui") or d:IsA("LayerCollector") then add(d) end
+                    elseif d:IsA("Frame") or d:IsA("ImageLabel") or d:IsA("ScrollingFrame") then
+                        -- 名字不匹配但铺满全屏、接近纯黑的遮罩也算夜幕黑屏
+                        local sz = d.AbsoluteSize
+                        if sz and sz.X >= vp.X * 0.85 and sz.Y >= vp.Y * 0.85
+                            and d.Visible and d.BackgroundTransparency < 0.8 then
+                            local c = d.BackgroundColor3
+                            if c.R < 0.15 and c.G < 0.15 and c.B < 0.15 then
+                                d:SetAttribute("__BH_NightBlack", true)
+                                add(d)
                             end
                         end
                     end
-                end
+                end)
             end
         end
         return list
@@ -1727,7 +2342,20 @@ do
             if inst.Transparency ~= 1 then pcall(function() inst.Transparency = 1 end) end
             if inst.LocalTransparencyModifier ~= 1 then pcall(function() inst.LocalTransparencyModifier = 1 end) end
         elseif inst:IsA("GuiObject") then
-            if inst.Visible then pcall(function() inst.Visible = false end) end
+            if inst:GetAttribute("__BH_NightBlack") then
+                -- 按“铺满全屏的纯黑背景”识别出来的：只去掉黑底，不隐藏整个容器，避免误伤 HUD
+                if inst:IsA("ImageLabel") then
+                    if inst.Visible then pcall(function() inst.Visible = false end) end
+                else
+                    pcall(function()
+                        if inst.BackgroundTransparency ~= nil and inst.BackgroundTransparency < 1 then
+                            inst.BackgroundTransparency = 1
+                        end
+                    end)
+                end
+            else
+                if inst.Visible then pcall(function() inst.Visible = false end) end
+            end
         elseif inst:IsA("ParticleEmitter") or inst:IsA("Beam") or inst:IsA("Trail") then
             if inst.Enabled then pcall(function() inst.Enabled = false end) end
         elseif inst:IsA("ScreenGui") then
@@ -1737,7 +2365,6 @@ do
 
     local function applyNightfallLight()
         clearDarkCorrections()
-        if not lightingIsDark() then return end
         local _, _, _, night = nightfallConfig()
         restoreLighting(night)
     end
@@ -1765,6 +2392,8 @@ do
                     nightLighting.ExposureCompensation = saved.ExposureCompensation
                 end
                 if saved.FogEnd ~= nil then nightLighting.FogEnd = saved.FogEnd end
+                if saved.FogStart ~= nil then nightLighting.FogStart = saved.FogStart end
+                if saved.FogColor ~= nil then nightLighting.FogColor = saved.FogColor end
             end)
         end
         nightState.LightSaved = nil
@@ -1867,7 +2496,7 @@ local function hbStart()
     pcall(function()
         if hb.conn then return end
         local remote = hbGetRemote()
-        if not remote then warn("[BetrayalHub3.0] hbStart: could not find RemoteEvent for hitbox — feature disabled"); return end
+        if not remote then warn("[BetrayalHub v3.0] hbStart: could not find RemoteEvent for hitbox — feature disabled"); return end
         hb.conn = remote.OnClientEvent:Connect(function(action, data)
             if not hb.on or action ~= "UseActorAbility" then return end
             if typeof(data) ~= "table" or not data[1] then return end
@@ -2047,7 +2676,7 @@ end
 task.spawn(function()
     pcall(function()
         local remote = hbGetRemote()
-        if not remote then warn("[BetrayalHub3.0] AutoCollision: could not find RemoteEvent — feature disabled"); return end
+        if not remote then warn("[BetrayalHub v3.0] AutoCollision: could not find RemoteEvent — feature disabled"); return end
         task.spawn(acSetupWatchers)
         remote.OnClientEvent:Connect(function(action, data)
             if not ac.on then return end
@@ -2433,7 +3062,7 @@ local function installMinigameHooks()
 end
 
 
--- ── 与 BetrayalHub3.0 的配置 / UI 对接 ─────────────────────────
+-- ── 与 BetrayalHub v3.0 的配置 / UI 对接 ─────────────────────────
 GEN.apply = function()
     GenConfig.StartDelay   = GEN.startDelay
     GenConfig.ActionDelay  = GEN.cellMs    / 1000
@@ -2558,7 +3187,7 @@ end
 local function aimUnlock(silent)
     if aim.lockConn then aim.lockConn:Disconnect(); aim.lockConn = nil end
     if aim.locked and not silent then
-        print("[BetrayalHub3.0] 🔓 Aimbot unlocked")
+        print("[BetrayalHub v3.0] 🔓 Aimbot unlocked")
     end
     aim.locked = false; aim.target = nil
     local cam = svc.WS.CurrentCamera
@@ -2570,7 +3199,7 @@ local function aimLock(targetHRP)
     if not targetHRP or not targetHRP.Parent then return end
     aim.target = targetHRP; aim.locked = true
     local name = targetHRP.Parent.Name or "Unknown"
-    print("[BetrayalHub3.0] 🔒 Locked: " .. name)
+    print("[BetrayalHub v3.0] 🔒 Locked: " .. name)
 
     aim.lockConn = svc.Run.RenderStepped:Connect(function()
         if not aim.locked or not aim.target or not aim.target.Parent then aimUnlock(); return end
@@ -2633,7 +3262,7 @@ aimOldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
                         if t then
                             aimLock(t)
                         else
-                            print("[BetrayalHub3.0] Aimbot: no survivors in range")
+                            print("[BetrayalHub v3.0] Aimbot: no survivors in range")
                         end
                     end
                 end)
@@ -2643,7 +3272,7 @@ aimOldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
 
     return aimOldNamecall(self, ...)
 end)
-print("[BetrayalHub3.0] Aimbot __namecall hook installed")
+print("[BetrayalHub v3.0] Aimbot __namecall hook installed")
 
 lp.CharacterAdded:Connect(function() aimUnlock(true) end)
 
@@ -2690,11 +3319,11 @@ task.spawn(function()
     while true do
         task.wait(0.5)
         pcall(function()
-            local s = aim.enabled and "🟢 ON" or "⚪ OFF"
-            local l = aim.locked  and "🔒 Locked" or "🔓 Unlocked"
-            local t = (aim.target and aim.target.Parent and aim.target.Parent.Name) or "None"
-            local sl = aim.slashUnlock and "Slash=Unlock" or "Slash=Keep"
-            aimStatusPara:Set({ Title = "状态", Desc = s .. " | " .. l .. "\nTarget: " .. t .. "\nMode: " .. sl })
+            local s = aim.enabled and "🟢 开启" or "⚪ 关闭"
+            local l = aim.locked  and "🔒 已锁定" or "🔓 未锁定"
+            local t = (aim.target and aim.target.Parent and aim.target.Parent.Name) or "无"
+            local sl = aim.slashUnlock and "挥砍=解除锁定" or "挥砍=保持锁定"
+            aimStatusPara:Set({ Title = "状态", Desc = "自瞄：" .. s .. " | " .. l .. "\n目标：" .. t .. "\n方式：" .. sl })
         end)
     end
 end)
@@ -2736,10 +3365,10 @@ end
 
 local function genBuildText(progress)
     if progress >= 100 then
-        return "Generator  ✓ DONE  (100%)", Color3.fromRGB(100, 255, 100)
+        return "发电机  ✓ 已完成（100%）", Color3.fromRGB(100, 255, 100)
     end
     local puzzles = math.floor(progress / 25)
-    return string.format("Generator  %d/4  (%d%%)", puzzles, puzzles * 25),
+    return string.format("发电机  %d/4（%d%%）", puzzles, puzzles * 25),
            Color3.fromRGB(255, 200, 50)
 end
 
@@ -2913,7 +3542,7 @@ local function espCreate(obj, color, labelText, isCharacter)
             end
         end)
 
-        if labelText == "Generator" or (not isCharacter and obj.Name == "Generator") then
+        if labelText == "发电机" or (not isCharacter and obj.Name == "Generator") then
             genSetupGenerator(obj, label)
         end
 
@@ -2931,9 +3560,9 @@ local function espCreate(obj, color, labelText, isCharacter)
                 end
                 local hum = obj:FindFirstChildOfClass("Humanoid")
                 if hum then hpText = string.format("%d", math.floor(hum.Health)) end
-                if distText ~= "" and hpText ~= "" then label.Text = string.format("%s (%s) %s HP", name, distText, hpText)
+                if distText ~= "" and hpText ~= "" then label.Text = string.format("%s（%s） 血量 %s", name, distText, hpText)
                 elseif distText ~= "" then label.Text = string.format("%s (%s)", name, distText)
-                elseif hpText ~= "" then label.Text = string.format("%s %s HP", name, hpText)
+                elseif hpText ~= "" then label.Text = string.format("%s 血量 %s", name, hpText)
                 else label.Text = name end
             end
             updateLabel()
@@ -3000,7 +3629,7 @@ local function espScan()
             if mc then
                 for _, o in ipairs(mc:GetChildren()) do
                     if o.Name == "Generator" and o.Parent then
-                        addESP(o, "Object", COLORS.Generator, "Generator")
+                        addESP(o, "Object", COLORS.Generator, "发电机")
                     end
                 end
             end
@@ -3018,7 +3647,7 @@ local function espScan()
                     end
                 end)
             end
-            for _, o in ipairs(esp.cachedItems) do addESP(o,"Object",COLORS.Item,o.Name) end
+            for _, o in ipairs(esp.cachedItems) do addESP(o,"Object",COLORS.Item, o.Name == "BloxyCola" and "Bloxy 可乐" or o.Name == "Medkit" and "医疗包" or o.Name) end
         end
         if esp.showStructures then
             local now = tick()
@@ -3036,7 +3665,7 @@ local function espScan()
                     end
                 end)
             end
-            for _, o in ipairs(esp.cachedStructures) do addESP(o,"Object",COLORS.Structure,o.Name) end
+            for _, o in ipairs(esp.cachedStructures) do addESP(o,"Object",COLORS.Structure, o.Name == "BuildermanSentry" and "建筑工哨戒炮" or o.Name == "SubspaceTripmine" and "次元绊雷" or o.Name == "BuildermanDispenser" and "建筑工补给器" or o.Name) end
         end
     end)
 end
@@ -3076,9 +3705,9 @@ local function espSetupListeners()
         table.insert(esp.connections, svc.WS.DescendantAdded:Connect(function(o)
             task.wait(0.1)
             if esp.enabled then
-                if o.Name == "Generator" and esp.showGenerators then espCreate(o,COLORS.Generator,"Generator")
-                elseif (o.Name == "BloxyCola" or o.Name == "Medkit") and esp.showItems then espCreate(o,COLORS.Item,o.Name)
-                elseif esp.showStructures and (o.Name == "BuildermanSentry" or o.Name == "SubspaceTripmine" or o.Name == "BuildermanDispenser") then espCreate(o,COLORS.Structure,o.Name) end
+                if o.Name == "Generator" and esp.showGenerators then espCreate(o,COLORS.Generator,"发电机")
+                elseif (o.Name == "BloxyCola" or o.Name == "Medkit") and esp.showItems then espCreate(o,COLORS.Item, o.Name == "BloxyCola" and "Bloxy 可乐" or "医疗包")
+                elseif esp.showStructures and (o.Name == "BuildermanSentry" or o.Name == "SubspaceTripmine" or o.Name == "BuildermanDispenser") then espCreate(o,COLORS.Structure, o.Name == "BuildermanSentry" and "建筑工哨戒炮" or o.Name == "SubspaceTripmine" and "次元绊雷" or "建筑工补给器") end
             end
         end))
     end)
@@ -3244,11 +3873,11 @@ local function gvEvaluateAndHighlight(child)
 
     if nameLower == "groundbulbmodel" then
         if gvConfig.ShowGroundbulb and not gv.tracked[child] then
-            gvHighlightEntity(child, "GroundBulb")
+            gvHighlightEntity(child, "地面灯泡")
         end
     elseif nameLower == "vinemodel" then
         if gvConfig.ShowVine and not gv.tracked[child] then
-            gvHighlightEntity(child, "Vine")
+            gvHighlightEntity(child, "藤蔓")
         end
     end
 end
@@ -3492,7 +4121,7 @@ visSection:Button({ Title="刷新发电机标签", Callback=function()
                 if o.Name == "Generator" and o.Parent then
                     if not genLabels[o] then
                         if esp.enabled and not esp.highlights[o] then
-                            espCreate(o, COLORS.Generator, "Generator", false)
+                            espCreate(o, COLORS.Generator, "发电机", false)
                         end
                     else
                         genWatchGenerator(o)
@@ -3631,11 +4260,11 @@ local function isJohnDoePuddle(o)
     local p = o.Parent; return p and p.Name:find("Shadows$") ~= nil
 end
 
-local function scanPizza() pcall(function() if mset.pizza then for _,o in ipairs(svc.WS:GetDescendants()) do if o.Name=="PizzaDeliveryRig" and o:IsA("Model") and not isRealPlayer(o) and not tracked.pizza[o] then addHighlight(o,Color3.fromRGB(255,100,0),"pizza","C00LKIDD PIZZA DELIVERY",3) end end end end) end
+local function scanPizza() pcall(function() if mset.pizza then for _,o in ipairs(svc.WS:GetDescendants()) do if o.Name=="PizzaDeliveryRig" and o:IsA("Model") and not isRealPlayer(o) and not tracked.pizza[o] then addHighlight(o,Color3.fromRGB(255,100,0),"pizza","c00lkidd 披萨机器人",3) end end end end) end
 
-local function scanZombie() pcall(function() if mset.zombie then for _,o in ipairs(svc.WS:GetDescendants()) do if o.Name=="1x1x1x1Zombie" and o:IsA("Model") and not isRealPlayer(o) and not tracked.zombie[o] then addHighlight(o,Color3.fromRGB(80,255,120),"zombie","1X1X1X1 ZOMBIE",3) end end end end) end
+local function scanZombie() pcall(function() if mset.zombie then for _,o in ipairs(svc.WS:GetDescendants()) do if o.Name=="1x1x1x1Zombie" and o:IsA("Model") and not isRealPlayer(o) and not tracked.zombie[o] then addHighlight(o,Color3.fromRGB(80,255,120),"zombie","1x1x1x1 僵尸",3) end end end end) end
 
-local function scanPuddles() pcall(function() if mset.puddle then for _,o in ipairs(svc.WS:GetDescendants()) do if isJohnDoePuddle(o) and not tracked.puddle[o] then addPuddleHighlight(o,Color3.fromRGB(255,50,50),"puddle","JOHN DOE PUDDLE") end end end end) end
+local function scanPuddles() pcall(function() if mset.puddle then for _,o in ipairs(svc.WS:GetDescendants()) do if isJohnDoePuddle(o) and not tracked.puddle[o] then addPuddleHighlight(o,Color3.fromRGB(255,50,50),"puddle","John Doe 数字脚印") end end end end) end
 
 task.spawn(function() while true do task.wait(3); scanPizza(); scanZombie(); scanPuddles() end end)
 
@@ -3721,20 +4350,21 @@ local function projDraw(proj)
     part.CFrame = CFrame.lookAt(startPos, endPos) * CFrame.new(0, 0, -length * 0.5)
     part.Material = Enum.Material.Plastic
     part.Color = PROJ_COLOR
-    part.Transparency = 0.5
+    part.Transparency = 1
     part.Parent = svc.WS
 
-    local adornment = Instance.new("BoxHandleAdornment")
-    adornment.Size = part.Size
-    adornment.AlwaysOnTop = true
-    adornment.ZIndex = 10
-    adornment.Color3 = PROJ_COLOR
-    adornment.Transparency = 0.4
-    adornment.Adornee = part
-    adornment.CFrame = CFrame.new()
-    adornment.Parent = part
+    -- 只显示外轮廓，不填充内部（与普通透视 Highlight 风格一致）
+    local hl = Instance.new("Highlight")
+    hl.Name = "ProjectileHighlight"
+    hl.FillColor = PROJ_COLOR
+    hl.FillTransparency = 1
+    hl.OutlineColor = PROJ_COLOR
+    hl.OutlineTransparency = 0.1
+    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    hl.Adornee = part
+    hl.Parent = part
 
-    return part, adornment, endPos, thickness
+    return part, hl, endPos, thickness
 end
 
 PROJ.setEnabled = function(on)
@@ -3746,7 +4376,7 @@ PROJ.setEnabled = function(on)
     local ok1, rep = pcall(function() return require(svc.RS.Systems.Player.Game.ProjectileReplication) end)
     local ok2, pred = pcall(function() return require(svc.RS.Modules.Gameplay.PredictProjectile) end)
     if not (ok1 and ok2 and rep and pred) then
-        warn("[BetrayalHub3.0] 投掷物 ESP：游戏模块未找到，功能不生效")
+        warn("[BetrayalHub v3.0] 投掷物 ESP：游戏模块未找到，功能不生效")
         return
     end
     projReplication = rep
@@ -3759,11 +4389,11 @@ PROJ.setEnabled = function(on)
 
         for uuid, proj in pairs(list) do
             if projTracked[uuid] == nil and proj.InitialCFrame and proj.InitialVelocity then
-                local ok, part, adornment, endPos, thickness = pcall(projDraw, proj)
+                local ok, part, hl, endPos, thickness = pcall(projDraw, proj)
                 if ok and part then
                     projTracked[uuid] = {
                         Part = part,
-                        Highlight = adornment,
+                        Highlight = hl,
                         Age = 0,
                         StartPos = proj.InitialCFrame.Position,
                         Velocity = proj.InitialVelocity,
@@ -3808,7 +4438,6 @@ PROJ.setEnabled = function(on)
                             local size = Vector3.new(rec.Thickness, rec.Thickness, dist)
                             part.Size = size
                             part.CFrame = CFrame.lookAt(current, rec.EndPos) * CFrame.new(0, 0, -dist * 0.5)
-                            if rec.Highlight then rec.Highlight.Size = size end
                         else
                             pcall(function() part:Destroy() end)
                             projTracked[uuid] = "Expired"
@@ -4063,494 +4692,6 @@ secLMS:Button({ Title="预加载 LMS", Callback=function() pcall(function() for 
 
 end -- tabMusic
 
--- ============================================================
--- JANE DOE TAB - WORKING FOREVER HOLD (from noodles_script)
--- ============================================================
-
-local tabJaneDoe = win:Tab({ Title = "Jane Doe", Icon = "gem" })
-local jd_Run = svc.Run
-local jd_RS = svc.RS
-local jd_lp = lp
-local jd_Camera = svc.WS.CurrentCamera
-
-local jd_RemoteEvent = nil
-local jd_NetworkRF = nil
-
-pcall(function()
-    jd_RemoteEvent = jd_RS:WaitForChild("Modules",10):WaitForChild("Network",10):WaitForChild("Network",10):WaitForChild("RemoteEvent",10)
-end)
-pcall(function()
-    jd_NetworkRF = jd_RS:WaitForChild("Modules",10):WaitForChild("Network",10):WaitForChild("Network",10):WaitForChild("RemoteFunction",10)
-end)
-
-local jd_enabled = false
-local jd_aimbotOn = false
-local jd_patched = false
-local jd_unloaded = false
-local jd_AIM_OFFSET = -0.3
-local jd_PREDICTION = 0.6
-local jd_axeEnabled = false
-local jd_AXE_LOCK_DURATION = 1.7
-local jd_axeLocked = false
-local jd_killerMotionData = {}
-
--- FOREVER HOLD (MAX SPEED 250) - THIS IS THE 999 PAST INPUT TRICK
-local jd_foreverHold = false
-local jd_foreverHoldThread = nil
-
-local function jd_overrideCrystalValues()
-    pcall(function()
-        local actors = require(svc.RS.Modules.Gameplay.Actors)
-        if not actors then return end
-        
-        local janeActor = actors.CurrentActors[svc.Players.LocalPlayer]
-        if not janeActor then return end
-        
-        if janeActor.Config and janeActor.Config.Crystal then
-            janeActor.Config.Crystal.MinChargeTime = 0.01
-            janeActor.Config.Crystal.MaxChargeTime = 0.05
-            janeActor.Config.Crystal.ChannelTime = 0.01
-            janeActor.Config.Crystal.ChargeSpeedMult = 100
-            janeActor.Config.Crystal.MaxSpeed = 250
-            janeActor.Config.Crystal.MinSpeed = 250
-            print("[Jane Doe] ⚡ Forever Hold - MAX SPEED 250!")
-        end
-    end)
-end
-
--- THIS IS THE 999 PAST INPUT TRICK
-local function jd_forceMaxCharge()
-    pcall(function()
-        local actors = require(svc.RS.Modules.Gameplay.Actors)
-        if not actors then return end
-        
-        local janeActor = actors.CurrentActors[svc.Players.LocalPlayer]
-        if not janeActor then return end
-        
-        if janeActor.State then
-            -- Set CrystalFullChargeTime to 999 seconds in the past
-            -- This tricks the game into thinking we've been holding for 999 seconds
-            janeActor.State.CrystalFullChargeTime = os.clock() - 999
-        end
-    end)
-end
-
-local function jd_toggleForeverHold(on)
-    jd_foreverHold = on
-    
-    if on then
-        print("[Jane Doe] 🚀 Forever Hold ENABLED - 999 past input trick ACTIVE (Max Speed: 250)")
-        jd_overrideCrystalValues()
-        
-        if jd_foreverHoldThread then
-            task.cancel(jd_foreverHoldThread)
-            jd_foreverHoldThread = nil
-        end
-        
-        jd_foreverHoldThread = task.spawn(function()
-            while jd_foreverHold do
-                pcall(function()
-                    -- Keep setting the charge time to 999 seconds in the past
-                    jd_forceMaxCharge()
-                    
-                    -- Update GUI to show 100%
-                    local playerGui = svc.Players.LocalPlayer.PlayerGui
-                    if playerGui then
-                        local tempUI = playerGui:FindFirstChild("TemporaryUI")
-                        if tempUI then
-                            local chargeUI = tempUI:FindFirstChild("ChargeUI")
-                            if chargeUI then
-                                local bar = chargeUI:FindFirstChild("Bar")
-                                if bar then
-                                    local percent = bar:FindFirstChild("Percent")
-                                    if percent then
-                                        percent.Text = "100%"
-                                    end
-                                    bar.ImageColor3 = Color3.fromRGB(0, 255, 0)
-                                end
-                            end
-                        end
-                    end
-                end)
-                task.wait(0.05)
-            end
-        end)
-    else
-        print("[Jane Doe] ❌ Forever Hold DISABLED")
-        if jd_foreverHoldThread then
-            task.cancel(jd_foreverHoldThread)
-            jd_foreverHoldThread = nil
-        end
-        
-        pcall(function()
-            local actors = require(svc.RS.Modules.Gameplay.Actors)
-            if not actors then return end
-            
-            local janeActor = actors.CurrentActors[svc.Players.LocalPlayer]
-            if janeActor and janeActor.Config and janeActor.Config.Crystal then
-                janeActor.Config.Crystal.MinChargeTime = 0.3
-                janeActor.Config.Crystal.MaxChargeTime = 2.5
-                janeActor.Config.Crystal.ChannelTime = 0.5
-                janeActor.Config.Crystal.ChargeSpeedMult = 1.2
-                janeActor.Config.Crystal.MaxSpeed = 250
-                janeActor.Config.Crystal.MinSpeed = 60
-            end
-        end)
-    end
-end
-
--- JANE DOE CORE FUNCTIONS
-local function jd_axeDoLock()
-    local ok = pcall(function()
-        if jd_axeLocked then return end
-        local char = jd_lp.Character
-        local myHRP = char and char:FindFirstChild("HumanoidRootPart")
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if not myHRP or not hum then return end
-        
-        -- Get nearest killer
-        local killerFolder = svc.WS:FindFirstChild("Players") and svc.WS.Players:FindFirstChild("Killers")
-        if not killerFolder then return end
-        
-        local best, bestDist = nil, math.huge
-        for _, killer in ipairs(killerFolder:GetChildren()) do
-            local hrp = killer:FindFirstChild("HumanoidRootPart")
-            local h = killer:FindFirstChildOfClass("Humanoid")
-            if hrp and h and h.Health > 0 then
-                local d = (hrp.Position - myHRP.Position).Magnitude
-                if d < bestDist then bestDist = d; best = hrp end
-            end
-        end
-        
-        if not best then return end
-        
-        jd_axeLocked = true
-        local savedAutoRotate = hum.AutoRotate
-        hum.AutoRotate = false
-        local deadline = tick() + jd_AXE_LOCK_DURATION
-        local conn; conn = jd_Run.RenderStepped:Connect(function()
-            local connOk = pcall(function()
-                if tick() >= deadline or not jd_axeEnabled or jd_unloaded then
-                    conn:Disconnect()
-                    pcall(function() hum.AutoRotate = savedAutoRotate end)
-                    jd_axeLocked = false
-                    return
-                end
-                if not myHRP.Parent or not best.Parent then
-                    conn:Disconnect()
-                    pcall(function() hum.AutoRotate = savedAutoRotate end)
-                    jd_axeLocked = false
-                    return
-                end
-                local dir = Vector3.new(best.Position.X - myHRP.Position.X, 0, best.Position.Z - myHRP.Position.Z)
-                if dir.Magnitude > 0 then
-                    myHRP.CFrame = CFrame.new(myHRP.Position, myHRP.Position + dir.Unit)
-                end
-            end)
-            if not connOk then
-                pcall(function() conn:Disconnect() end)
-                pcall(function() hum.AutoRotate = savedAutoRotate end)
-                jd_axeLocked = false
-            end
-        end)
-    end)
-    if not ok then warn("Failed to execute axe lock-on"); jd_axeLocked = false end
-end
-
-local function jd_getKillerVelocity(hrp)
-    if not hrp then return Vector3.zero end
-    
-    local now = tick()
-    local pos = hrp.Position
-    local data = jd_killerMotionData[hrp]
-    
-    if not data then
-        jd_killerMotionData[hrp] = {lastPos = pos, lastTime = now, velocity = Vector3.zero}
-        return Vector3.zero
-    end
-    
-    local dt = now - data.lastTime
-    if dt <= 0 then return data.velocity end
-    
-    local vel = (pos - data.lastPos) / dt
-    data.lastPos = pos
-    data.lastTime = now
-    data.velocity = vel
-    
-    return vel
-end
-
-local function jd_buildCamCF(myHRP, killerHRP, v0, g)
-    local ok, result = pcall(function()
-        local hum=myHRP.Parent and myHRP.Parent:FindFirstChildOfClass("Humanoid")
-        local hipH=hum and hum.HipHeight or 1.35
-        local v238=(hipH+myHRP.Size.Y/2)/2
-        local spawnPos=myHRP.CFrame.Position+Vector3.new(0,v238,0)
-        local vel=jd_getKillerVelocity(killerHRP)
-        local predicted=killerHRP.Position+vel*jd_PREDICTION
-        local target=predicted+Vector3.new(0,jd_AIM_OFFSET,0)
-        local delta=target-spawnPos
-        local flatV=Vector3.new(delta.X,0,delta.Z)
-        local dx=flatV.Magnitude; local dy=delta.Y
-        if dx<0.01 then
-            local d=dy>=0 and Vector3.new(0,1,0) or Vector3.new(0,-1,0)
-            return CFrame.new(jd_Camera.CFrame.Position,jd_Camera.CFrame.Position+d)
-        end
-        local flatDir=flatV.Unit; local v2=v0*v0
-        local disc=v2*v2-g*(g*dx*dx+2*dy*v2)
-        local theta=disc<0 and math.atan2(dy,dx) or math.atan2(v2-math.sqrt(disc),g*dx)
-        local T=math.tan(theta); local denom=3+T
-        local alpha=math.abs(denom)<0.0001 and -math.pi/2 or math.atan2(3*T-1,denom)
-        local yawCF=CFrame.new(jd_Camera.CFrame.Position,jd_Camera.CFrame.Position+flatDir)
-        return yawCF*CFrame.Angles(alpha,0,0)
-    end)
-    return ok and result or nil
-end
-
-local function jd_getLocalActor() 
-    return jd_lp.Character
-end
-
-local function jd_applyPatch(actor)
-    local ok = pcall(function()
-        if jd_patched or not actor or not jd_NetworkRF then return end
-        
-        rfDispatch:install(jd_NetworkRF)
-        
-        rfDispatch:register("jd", function(reqName, ...)
-            local hookOk, result = pcall(function()
-                if not (jd_enabled and jd_aimbotOn) then return nil end
-                local char = jd_lp.Character
-                local myHRP = char and char:FindFirstChild("HumanoidRootPart")
-                if not myHRP then return nil end
-                
-                -- Get nearest killer
-                local killerFolder = svc.WS:FindFirstChild("Players") and svc.WS.Players:FindFirstChild("Killers")
-                if not killerFolder then return nil end
-                
-                local best, bestDist = nil, math.huge
-                for _, killer in ipairs(killerFolder:GetChildren()) do
-                    local hrp = killer:FindFirstChild("HumanoidRootPart")
-                    local h = killer:FindFirstChildOfClass("Humanoid")
-                    if hrp and h and h.Health > 0 then
-                        local d = (hrp.Position - myHRP.Position).Magnitude
-                        if d < bestDist then bestDist = d; best = hrp end
-                    end
-                end
-                
-                if not best then return nil end
-                
-                if reqName == "GetMousePosition" then
-                    local vel = jd_getKillerVelocity(best)
-                    local pos = best.Position + vel * jd_PREDICTION + Vector3.new(0, jd_AIM_OFFSET, 0)
-                    return pos
-                end
-                
-                if reqName == "GetCameraCF" then
-                    local cf = jd_buildCamCF(myHRP, best, 250, 40)
-                    if cf then return cf end
-                end
-                return nil
-            end)
-            if hookOk then return result else return nil end
-        end)
-        jd_patched = true
-    end)
-    if not ok then warn("Failed to apply patch: " .. tostring(ok)) end
-end
-
-local function jd_removePatch()
-    local ok = pcall(function()
-        if not jd_patched then return end
-        rfDispatch:unregister("jd")
-        if next(rfDispatch.hooks) == nil then
-            rfDispatch:uninstall(jd_NetworkRF)
-        end
-        jd_patched = false
-    end)
-    if not ok then warn("Failed to remove patch") end
-end
-
--- Forever Hold hook - forces 999 past input on every crystal use
-local jd_foreverHook
-task.spawn(function()
-    while not jd_RemoteEvent do task.wait(0.5) end
-
-    local crystalInputName = jd_lp.Name .. "CrystalInput"
-
-    jd_foreverHook = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
-        local method = getnamecallmethod()
-        if method == "FireServer" and self == jd_RemoteEvent and jd_enabled and jd_foreverHold then
-            local args = {...}
-            if args[1] == crystalInputName then
-                -- Set the charge time to 999 seconds in the past
-                pcall(function()
-                    local actors = require(svc.RS.Modules.Gameplay.Actors)
-                    if actors then
-                        local janeActor = actors.CurrentActors[svc.Players.LocalPlayer]
-                        if janeActor and janeActor.State then
-                            janeActor.State.CrystalFullChargeTime = os.clock() - 999
-                        end
-                    end
-                end)
-            end
-        end
-        return jd_foreverHook(self, ...)
-    end))
-end)
-
--- Axe OnClientEvent handler
-task.spawn(function()
-    while not jd_RemoteEvent do task.wait(0.5) end
-
-    local connection
-    connection = jd_RemoteEvent.OnClientEvent:Connect(function(...)
-        local args = {...}
-        if not jd_enabled then return end
-
-        if jd_axeEnabled and args[1] == "UseActorAbility" and args[2] and args[2][1] then
-            local ok2, bs = pcall(function() return buffer.tostring(args[2][1]) end)
-            if ok2 and bs and bs:find("Axe") then
-                task.spawn(jd_axeDoLock)
-            end
-        end
-    end)
-
-    getgenv()._jdConnection = connection
-end)
-
-task.spawn(function()
-    local lastActor=nil
-    while not jd_unloaded do
-        task.wait(0.5)
-        local cur=jd_getLocalActor()
-        if cur~=lastActor then
-            if lastActor~=nil then 
-                jd_patched=false
-                jd_killerMotionData={} 
-            end
-            lastActor=cur
-            if cur and jd_enabled then 
-                jd_applyPatch(cur) 
-            end
-        end
-    end
-end)
-
--- ============================================================
--- JANE DOE UI
--- ============================================================
-local sec_024 = tabJaneDoe:Section({ Title = "水晶自动开火", Opened = true })
-
-sec_024:Toggle({ 
-    Title = "启用 Jane Doe 自瞄", 
-    Flag = "jdEnabled", 
-    Default = false, 
-    Type = "Checkbox",
-    Callback = function(on)
-        jd_enabled = on
-        local actor = jd_getLocalActor()
-        if on and not jd_patched and actor then 
-            jd_applyPatch(actor) 
-        end
-    end
-})
-
-sec_024:Toggle({ 
-    Title = "自瞄（静默瞄准）", 
-    Flag = "jdSilentAim", 
-    Default = false, 
-    Type = "Checkbox",
-    Callback = function(on)
-        jd_aimbotOn = on
-        local actor = jd_getLocalActor()
-        if on and not jd_patched and actor then 
-            jd_applyPatch(actor) 
-        end
-    end
-})
-
-local sec_025 = tabJaneDoe:Section({ Title = "斧头锁定", Opened = true })
-
-sec_025:Toggle({ 
-    Title = "启用斧头锁定", 
-    Flag = "jdAxeEnabled", 
-    Default = false, 
-    Type = "Checkbox",
-    Callback = function(on) 
-        jd_axeEnabled = on
-    end
-})
-
-sec_025:Slider({ 
-    Title = "锁定时长（秒）", 
-    Flag = "jdAxeLockDur", 
-    Value = {Min=0.5,Max=3.0,Default=jd_AXE_LOCK_DURATION}, 
-    Step = 0.1, 
-    Callback = function(v) 
-        jd_AXE_LOCK_DURATION = v
-    end 
-})
-
-sec_024:Slider({ 
-    Title = "瞄准高度偏移（Y）", 
-    Flag = "jdAimOffset", 
-    Value = {Min=-5.0,Max=5.0,Default=jd_AIM_OFFSET}, 
-    Step = 0.1, 
-    Callback = function(v) jd_AIM_OFFSET = v end 
-})
-
-sec_024:Slider({ 
-    Title = "预判", 
-    Flag = "jdPrediction", 
-    Value = {Min=0.0,Max=1.0,Default=jd_PREDICTION}, 
-    Step = 0.01, 
-    Callback = function(v) jd_PREDICTION = v end 
-})
-
-local sec_026 = tabJaneDoe:Section({ Title = "控制", Opened = true })
-
-sec_026:Button({ 
-    Title = "卸载 Jane Doe", 
-    Callback = function()
-        if jd_unloaded then return end
-        jd_unloaded = true
-        jd_enabled = false
-        jd_aimbotOn = false
-        jd_axeEnabled = false
-        jd_foreverHold = false
-        if jd_foreverHoldThread then
-            task.cancel(jd_foreverHoldThread)
-            jd_foreverHoldThread = nil
-        end
-        jd_removePatch()
-        if getgenv()._jdConnection then
-            pcall(function() getgenv()._jdConnection:Disconnect() end)
-            getgenv()._jdConnection = nil
-        end
-    end
-})
-
-tabJaneDoe:Section({ Title = "系统", Opened = true }):Button({
-    Title = "完全卸载脚本",
-    Callback = function()
-        local ok, rf = pcall(function()
-            return svc.RS:WaitForChild("Modules", 2)
-                :WaitForChild("Network", 2)
-                :WaitForChild("Network", 2)
-                :WaitForChild("RemoteFunction", 2)
-        end)
-        if ok and rf then
-            rfDispatch:uninstall(rf)
-        end
-        if getgenv()._jdConnection then
-            pcall(function() getgenv()._jdConnection:Disconnect() end)
-            getgenv()._jdConnection = nil
-        end
-        tabJaneDoe:Destroy()
-    end
-})
-
 -- ── 杀手页签 · John Doe 分区：Auto Dodge（原版 Forsaken 原样移植）──
 local DODGE = {
     Enabled  = false,
@@ -4763,6 +4904,1989 @@ secJohnDoe:Slider({
     Step = 1,
     Callback = function(v) DODGE.Radius = v end
 })
+
+
+-- ============================================================
+-- 杀手页签：1x1x1x1 / Noli / Nosferatu（原版 Forsaken 原样移植）
+-- ============================================================
+do
+    local KP = {}
+    _G.BH_KILLERPORT = KP
+
+    local b = svc.WS
+    local c = svc.Players
+    local d = svc.RS
+    local f = svc.Run
+    local u = lp
+    local x = d:FindFirstChild("Assets") or d:WaitForChild("Assets", 10)
+    local A
+    do
+        local ok, re = pcall(function() return d.Modules.Network.Network.RemoteEvent end)
+        if ok and re then A = re end
+        if not A then
+            ok, re = pcall(function() return d.Modules.Network.RemoteEvent end)
+            if ok and re then A = re end
+        end
+    end
+    local h
+    pcall(function() h = game:GetService("PathfindingService") end)
+
+    local function getSurvivors()
+        local p = b:FindFirstChild("Players")
+        return p and p:FindFirstChild("Survivors")
+    end
+
+    local function GetMyRoot()
+        local ch = u.Character
+        return ch and ch:FindFirstChild("HumanoidRootPart")
+    end
+
+    local function SmoothAim(root, targetPos, smooth, V)
+        if V:find("HumanoidRoot") and root then
+            local W = Vector3.new(targetPos.X - root.Position.X, 0, targetPos.Z - root.Position.Z)
+            if W.Magnitude > 0.01 then
+                root.CFrame = root.CFrame:Lerp(CFrame.lookAt(root.Position, root.Position + W.Unit), smooth)
+            end
+        end
+        if V:find("Camera") then
+            local cam = svc.WS.CurrentCamera
+            if cam then
+                cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, targetPos), smooth)
+            end
+        end
+    end
+
+    local function FireAbility(abilityName)
+        if not A then return end
+        pcall(function()
+            A:FireServer("UseActorAbility", { buffer.fromstring(string.pack("<Bi4", 3, #abilityName) .. abilityName) })
+        end)
+    end
+
+    local netLib
+    local function getNetworkLibrary()
+        if netLib then return netLib end
+        if type(getNetwork) == "function" then
+            local ok, res = pcall(getNetwork)
+            if ok and type(res) == "table" then netLib = res; return res end
+        end
+        local ok, res = pcall(function()
+            local y = d:FindFirstChild("Modules") or d:WaitForChild("Modules", 10)
+            local z = y and (y:FindFirstChild("Network") or y:WaitForChild("Network", 10))
+            if z and z:IsA("ModuleScript") then return require(z) end
+            return nil
+        end)
+        if ok and type(res) == "table" then netLib = res end
+        return netLib
+    end
+
+    local function SharedUpdateVelocity(tbl, key, part, dt, smooth)
+        if part then
+            local pos = part.Position
+            local rec = tbl[key]
+            if not rec then
+                tbl[key] = { LastPos = pos, SmoothedVel = Vector3.zero }
+            else
+                local vel = (pos - rec.LastPos) / dt
+                rec.SmoothedVel = rec.SmoothedVel:Lerp(vel, smooth)
+                rec.LastPos = pos
+            end
+        else
+            tbl[key] = nil
+        end
+    end
+
+    local function GenericStopAiming(state)
+        if state.Connections.AimLoop then
+            state.Connections.AimLoop:Disconnect()
+            state.Connections.AimLoop = nil
+        end
+        state.State.CurrentTarget = nil
+        state.State.CurrentAbility = nil
+    end
+
+    local function GenericStartAiming(state, target, abilityName, duration, aimFn)
+        if not state.Settings.Enabled then return end
+        state.State.CurrentTarget = target
+        state.State.CurrentAbility = abilityName
+        state.State.AimEndTime = tick() + duration
+        if not state.Connections.AimLoop then
+            state.Connections.AimLoop = f.RenderStepped:Connect(aimFn)
+        end
+    end
+
+    local function GenericToggle(state, enabled, onHeartbeat, onEnable)
+        state.Settings.Enabled = enabled
+        if enabled then
+            if not state.Connections.VelocityLoop then
+                state.Connections.VelocityLoop = f.Heartbeat:Connect(onHeartbeat)
+            end
+            task.spawn(onEnable)
+        else
+            if state.Connections.VelocityLoop then
+                state.Connections.VelocityLoop:Disconnect()
+                state.Connections.VelocityLoop = nil
+            end
+            GenericStopAiming(state)
+            state.State.VelocityTable = {}
+        end
+    end
+
+    local function SetupAbilityHooks(state, behavior, abilityTable, aimFn, pickTarget)
+        if not behavior or not behavior.Abilities then return end
+        if type(hookfunction) ~= "function" then return end
+        local originals = {}
+        for abilityName, cfg in pairs(abilityTable) do
+            local key = abilityName
+            local abilityCfg = cfg
+            if behavior.Abilities[key] and behavior.Abilities[key].Callback then
+                local originalCb = behavior.Abilities[key].Callback
+                originals[key] = hookfunction(originalCb, function(...)
+                    task.spawn(function()
+                        if state.Settings.Enabled then
+                            local target = pickTarget(key)
+                            if target then
+                                GenericStartAiming(state, target, key, abilityCfg.BaseWindup + abilityCfg.GetPostWindup(), aimFn)
+                            end
+                        end
+                    end)
+                    local orig = originals[key]
+                    if type(orig) == "function" then
+                        return orig(...)
+                    end
+                end)
+            end
+        end
+    end
+
+    local function FindTarget(opts)
+        opts = opts or {}
+        local folder = opts.Folder or getSurvivors()
+        if not folder then return nil end
+        local cam = svc.WS.CurrentCamera
+        if not cam then return nil end
+        local origin
+        if opts.Screen2D then
+            origin = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
+        else
+            local root = GetMyRoot()
+            if not root then return nil end
+            origin = root.Position
+        end
+        local best, bestVal = nil, math.huge
+        local maxDist = opts.MaxDist or math.huge
+        local fov = opts.FOV or math.huge
+        for _, model in ipairs(folder:GetChildren()) do
+            if model:IsA("Model") then
+                local hrp = model:FindFirstChild("HumanoidRootPart")
+                local hum = model:FindFirstChild("Humanoid")
+                if hrp and hum and hum.Health > 0 then
+                    if opts.Screen2D then
+                        local sp, onScreen = cam:WorldToViewportPoint(hrp.Position)
+                        if onScreen then
+                            local d2 = (Vector2.new(sp.X, sp.Y) - origin).Magnitude
+                            if d2 <= fov and d2 < bestVal then
+                                bestVal = d2
+                                best = model
+                            end
+                        end
+                    else
+                        local dist = (hrp.Position - origin).Magnitude
+                        if dist <= maxDist and dist < bestVal then
+                            bestVal = dist
+                            best = model
+                        end
+                    end
+                end
+            end
+        end
+        return best, best and best:FindFirstChild("HumanoidRootPart")
+    end
+
+    local r = {}
+    function r.liveTargetRoot(model, folder, basePos, maxDist, usePrimary, checkUndetectable)
+        if typeof(model) ~= "Instance" or not folder or model.Parent ~= folder then return nil end
+        local hrp = model:FindFirstChild("HumanoidRootPart")
+        if not hrp and usePrimary then hrp = model.PrimaryPart end
+        local hum = model:FindFirstChildOfClass("Humanoid")
+        if not hrp or not hrp:IsA("BasePart") or not hum or hum.Health <= 0 then return nil end
+        if checkUndetectable and model:GetAttribute("Undetectable") then return nil end
+        if (hrp.Position - basePos).Magnitude > maxDist then return nil end
+        return hrp
+    end
+
+    function r.killerRayParams(rig)
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.RespectCanCollide = true
+        local playersFolder = b:FindFirstChild("Players")
+        params.FilterDescendantsInstances = playersFolder and { playersFolder } or { rig }
+        pcall(function() params.CollisionGroup = "Killers" end)
+        return params
+    end
+
+    function r.interceptTime(delta, vel, speed)
+        if speed <= 0 then return 0 end
+        local v = vel:Dot(vel) - speed * speed
+        local w2 = 2 * delta:Dot(vel)
+        local x2 = delta:Dot(delta)
+        if x2 < 0.0001 then return 0 end
+        if math.abs(v) < 0.0001 then
+            if math.abs(w2) > 0.0001 and -x2 / w2 >= 0 then return -x2 / w2 end
+        else
+            local disc = w2 * w2 - 4 * v * x2
+            if disc >= 0 then
+                local root = math.sqrt(disc)
+                local t1, t2 = (-w2 - root) / (2 * v), (-w2 + root) / (2 * v)
+                local best = math.huge
+                if t1 >= 0 then best = t1 end
+                if t2 >= 0 then best = math.min(best, t2) end
+                if best < math.huge then return best end
+            end
+        end
+        return delta.Magnitude / speed
+    end
+
+    -- ── 1x1x1x1 分区 ─────────────────────────────────────────
+    do
+        local aq = {
+            Settings = {
+                Enabled = false, WallCheck = false, FOVRadius = 150, SmoothFactor = 0.15,
+                MassLeadTime = 0.5, MassPostWindup = 1.0, EntLeadTime = 0.3, EntPostWindup = 0.3
+            },
+            State = { HooksInstalled = false, CurrentTarget = nil, CurrentAbility = nil, AimEndTime = 0, VelocityTable = {} },
+            Connections = { VelocityLoop = nil, AimLoop = nil }
+        }
+
+        local function UpdateOneByOneVelocities(dt)
+            for _, plr in pairs(c:GetPlayers()) do
+                if plr ~= u and plr.Character then
+                    SharedUpdateVelocity(aq.State.VelocityTable, plr, plr.Character:FindFirstChild("HumanoidRootPart"), dt, aq.Settings.SmoothFactor)
+                end
+            end
+        end
+
+        local function GetSmartVelocity(plr)
+            local st = aq.State.VelocityTable[plr]
+            if st then return st.SmoothedVel end
+            local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+            return hrp and hrp.AssemblyLinearVelocity or Vector3.zero
+        end
+
+        local function IsValid(plr)
+            if not plr or plr == u then return false end
+            local ch = plr.Character
+            if not ch then return false end
+            local hrp = ch:FindFirstChild("HumanoidRootPart")
+            local hum = ch:FindFirstChild("Humanoid")
+            return hrp and hum and hum.Health > 0
+        end
+
+        local function IsVisible(hrp)
+            if not hrp then return false end
+            local cam = svc.WS.CurrentCamera
+            if not cam then return false end
+            local from = cam.CFrame.Position
+            local delta = hrp.Position - from
+            if delta.Magnitude < 0.05 then return false end
+            local dir = delta.Unit * delta.Magnitude
+            local params = RaycastParams.new()
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = { u.Character, cam }
+            local hit = b:Raycast(from, dir, params)
+            return not hit or (hit.Instance and hit.Instance:IsDescendantOf(hrp.Parent))
+        end
+
+        local function GetClosestTarget()
+            local target
+            local best = math.huge
+            local cam = svc.WS.CurrentCamera
+            if not cam then return nil end
+            local center = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
+            for _, plr in pairs(c:GetPlayers()) do
+                if IsValid(plr) then
+                    local hrp = plr.Character.HumanoidRootPart
+                    if not (aq.Settings.WallCheck and not IsVisible(hrp)) then
+                        local sp, onScreen = cam:WorldToViewportPoint(hrp.Position)
+                        if onScreen then
+                            local d2 = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+                            if d2 <= aq.Settings.FOVRadius and d2 < best then
+                                best = d2
+                                target = plr
+                            end
+                        end
+                    end
+                end
+            end
+            return target
+        end
+
+        local function PredictOneByOnePosition(plr, abilityName)
+            if not plr or not plr.Character then return Vector3.zero end
+            local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+            if not hrp then return Vector3.zero end
+            local vel = GetSmartVelocity(plr)
+            if vel.Magnitude < 2 then return hrp.Position end
+            local lead = (abilityName == "MassInfection") and aq.Settings.MassLeadTime or aq.Settings.EntLeadTime
+            local mult = (lead > 1.0) and 0.65 or 1.0
+            return hrp.Position + (vel * lead * mult)
+        end
+
+        local aimStep = function()
+            if not aq.Settings.Enabled or not aq.State.CurrentTarget or not IsValid(aq.State.CurrentTarget) or tick() > aq.State.AimEndTime then
+                GenericStopAiming(aq)
+                return
+            end
+            local targetPos = PredictOneByOnePosition(aq.State.CurrentTarget, aq.State.CurrentAbility)
+            if targetPos == Vector3.zero then return end
+            local root = GetMyRoot()
+            SmoothAim(root, targetPos, 0.2, "HumanoidRoot Lock + Camera Lock")
+        end
+
+        local function InstallHooks()
+            if aq.State.HooksInstalled then return end
+            local ok, behavior = pcall(function()
+                local killersFolder = x and x:FindFirstChild("Killers")
+                local killer = killersFolder and killersFolder:FindFirstChild("1x1x1x1")
+                return killer and require(killer.Behavior)
+            end)
+            if not ok or not behavior then return end
+            SetupAbilityHooks(aq, behavior, {
+                MassInfection = { BaseWindup = 0.6, GetPostWindup = function() return aq.Settings.MassPostWindup end },
+                Entanglement = { BaseWindup = 0.45, GetPostWindup = function() return aq.Settings.EntPostWindup end }
+            }, aimStep, GetClosestTarget)
+            aq.State.HooksInstalled = true
+        end
+
+        local function ToggleMain(on)
+            GenericToggle(aq, on, UpdateOneByOneVelocities, InstallHooks)
+        end
+
+        KP.set1x4Enabled = function(v)
+            v = v and true or false
+            pcall(ToggleMain, v)
+        end
+        KP.set1x4WallCheck = function(v) aq.Settings.WallCheck = v and true or false end
+        KP.set1x4FOV = function(v) aq.Settings.FOVRadius = tonumber(v) or 150 end
+        KP.set1x4MassLead = function(v) aq.Settings.MassLeadTime = tonumber(v) or 0.5 end
+        KP.set1x4EntLead = function(v) aq.Settings.EntLeadTime = tonumber(v) or 0.3 end
+
+        local sec = tabKiller:Section({ Title = "1x1x1x1", Opened = false })
+
+        sec:Toggle({
+            Title = "启用 1x4 自瞄", Description = "自动瞄准并预判群体感染 / 纠缠目标",
+            Type = "Checkbox", Flag = "k1x4Enabled", Default = false,
+            Callback = function(on) KP.set1x4Enabled(on) end
+        })
+        sec:Toggle({
+            Title = "墙体检测", Type = "Checkbox", Flag = "k1x4WallCheck", Default = false,
+            Callback = function(on) aq.Settings.WallCheck = on and true or false end
+        })
+        sec:Slider({
+            Title = "视野半径（FOV）", Flag = "k1x4FOV", Step = 5,
+            Value = { Min = 50, Max = 800, Default = 150 },
+            Callback = function(v) aq.Settings.FOVRadius = v end
+        })
+        sec:Slider({
+            Title = "群体感染预判", Flag = "k1x4MassLead", Step = 0.05,
+            Value = { Min = 0, Max = 2.5, Default = 0.5 },
+            Callback = function(v) aq.Settings.MassLeadTime = v end
+        })
+        sec:Slider({
+            Title = "纠缠预判", Flag = "k1x4EntLead", Step = 0.05,
+            Value = { Min = 0, Max = 2.5, Default = 0.3 },
+            Callback = function(v) aq.Settings.EntLeadTime = v end
+        })
+    end
+
+    -- ── Noli 分区 ─────────────────────────────────────────────
+    do
+        local aq = "ForsakenNoliRushControl"
+        local ar = false
+        local as = false
+        local at = 0
+        local au = false
+        local av = false
+        local aw = false
+        local ax = false
+
+        local localRushControl = false
+        local localAutoTarget = false
+
+        local az = 0
+        local aA = {}
+        local aB = 1
+        local aC = false
+        local aD
+        local aE
+        local aF
+
+        local aG = 60
+        local aH = 1
+
+        local aI = 1
+        local aJ = 1.5
+        local aK = 6.6
+
+        local aL = 4
+        local aM = 8
+
+        local aN = 0.4
+        local aO = 14
+        local aP = 22
+        local aQ = 8
+        local aR = math.rad(0.25)
+        local NoliCollisionRayParams = RaycastParams.new()
+        NoliCollisionRayParams.FilterType = Enum.RaycastFilterType.Exclude
+        NoliCollisionRayParams.IgnoreWater = true
+
+        local function noliTurnRate(dt)
+            local aT = math.clamp((aJ - dt) / aJ, 0, 1)
+            local aU = 1 - math.cos(aT * math.pi / 2)
+            return aI * (aK * aU + 1)
+        end
+
+        local function noliShortestTurn(curDir, targetDir, dt, maxTurn)
+            if not maxTurn or maxTurn <= 0 then return curDir end
+            if not targetDir then return curDir end
+            local tx, tz = targetDir.X, targetDir.Z
+            if tx ~= tx or tz ~= tz then return curDir end
+            local mag = math.sqrt(tx * tx + tz * tz)
+            if mag < 1e-3 then return curDir end
+            tx, tz = tx / mag, tz / mag
+            if not curDir or curDir.Magnitude < 1e-3 then
+                return Vector3.new(tx, 0, tz)
+            end
+            local cx, cz = curDir.X, curDir.Z
+            if cx ~= cx or cz ~= cz then return Vector3.new(tx, 0, tz) end
+            local cmag = math.sqrt(cx * cx + cz * cz)
+            if cmag < 1e-3 then return Vector3.new(tx, 0, tz) end
+            cx, cz = cx / cmag, cz / cmag
+            local dot = math.clamp(cx * tx + cz * tz, -1, 1)
+            local angle = math.acos(dot)
+            local step = math.min(maxTurn * dt, 0.5)
+            local maxStep = 2 * math.asin(math.clamp(step / 2, 0, 1))
+            if angle <= maxStep then return Vector3.new(tx, 0, tz) end
+            local cross = cz * tx - cx * tz
+            local sign = (cross < -1E-5) and -1 or 1
+            local rot = maxStep * sign
+            local cs, sn = math.cos(rot), math.sin(rot)
+            return Vector3.new(cx * cs + cz * sn, 0, -cx * sn + cz * cs)
+        end
+
+        local function GetClosestPlayer(maxDist)
+            local target
+            local best = maxDist or math.huge
+            local root = GetMyRoot()
+            if not root then return nil end
+            local myPos = root.Position
+            for _, plr in pairs(c:GetPlayers()) do
+                if plr ~= u and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") and plr.Character:FindFirstChild("Humanoid") then
+                    if plr.Character.Humanoid.Health > 0 then
+                        local pos = plr.Character.HumanoidRootPart.Position
+                        local dist = (pos - myPos).Magnitude
+                        if dist < best then
+                            best = dist
+                            target = plr
+                        end
+                    end
+                end
+            end
+            return target
+        end
+
+        local function noliHasLOS(originPart, myChar, targetChar, targetPos)
+            local params = RaycastParams.new()
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = { myChar, targetChar }
+            params.IgnoreWater = true
+            local from = originPart.Position + Vector3.new(0, 1.5, 0)
+            return workspace:Raycast(from, targetPos - from, params) == nil
+        end
+
+        local function noliClearPath()
+            aA = {}
+            aB = 1
+            aD = nil
+            az = 0
+        end
+
+        local function noliRequestPath(originPart, targetPos)
+            if aC then return end
+            if not h then return end
+            local now = os.clock()
+            local needFresh = aD and (Vector2.new(targetPos.X - aD.X, targetPos.Z - aD.Z).Magnitude > 8)
+            if not needFresh and (now - az) < aN then return end
+            aC = true
+            task.spawn(function()
+                local path = h:CreatePath({
+                    AgentRadius = 2,
+                    AgentHeight = 5,
+                    AgentCanJump = false,
+                    WaypointSpacing = 3
+                })
+                local ok = pcall(function()
+                    path:ComputeAsync(originPart.Position, targetPos)
+                end)
+                if ok and path.Status == Enum.PathStatus.Success then
+                    local points = path:GetWaypoints()
+                    if #points > 0 then
+                        local startIdx = 1
+                        for i = 1, #points do
+                            local p = points[i].Position
+                            local d2 = Vector2.new(p.X - originPart.Position.X, p.Z - originPart.Position.Z).Magnitude
+                            if d2 > 4 then startIdx = i break end
+                        end
+                        aA = points
+                        aB = math.min(startIdx, #points)
+                        aD = points[#points].Position
+                    end
+                else
+                    noliClearPath()
+                end
+                az = os.clock()
+                aC = false
+            end)
+        end
+
+        local function noliDirectDir(originPart, targetPos)
+            local dir = Vector3.new(targetPos.X - originPart.Position.X, 0, targetPos.Z - originPart.Position.Z)
+            if dir.Magnitude < 0.5 then return nil end
+            return dir.Unit
+        end
+
+        local function noliSteerDirection(originPart, myChar, targetPlayer)
+            local targetChar = targetPlayer and targetPlayer.Character
+            local targetRoot = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+            if not targetRoot then return nil end
+            local targetPos = targetRoot.Position
+            local myPos = originPart.Position
+            local flatDist = Vector2.new(targetPos.X - myPos.X, targetPos.Z - myPos.Z).Magnitude
+
+            if flatDist <= aP or noliHasLOS(originPart, myChar, targetChar, targetPos + Vector3.new(0, 1.5, 0)) then
+                noliClearPath()
+                return noliDirectDir(originPart, targetPos)
+            end
+
+            noliRequestPath(originPart, targetPos)
+
+            local points = aA
+            if not points or #points == 0 then
+                return noliDirectDir(originPart, targetPos)
+            end
+
+            local px, pz = myPos.X, myPos.Z
+            local function dist2(x, z)
+                return math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz))
+            end
+
+            while aB < #points and dist2(points[aB].Position.X, points[aB].Position.Z) < 5 do
+                aB = aB + 1
+            end
+            local startIdx = aB
+
+            local cx, cz = px, pz
+            local remain = aO
+            local tx, tz
+            for i = startIdx, #points do
+                local p = points[i].Position
+                local seg = math.sqrt((p.X - cx) ^ 2 + (p.Z - cz) ^ 2)
+                if seg >= remain then
+                    local ratio = remain / seg
+                    tx = cx + (p.X - cx) * ratio
+                    tz = cz + (p.Z - cz) * ratio
+                    break
+                end
+                remain = remain - seg
+                cx, cz = p.X, p.Z
+            end
+            if tx == nil then
+                return noliDirectDir(originPart, points[#points].Position)
+            end
+
+            local lookPos = Vector3.new(tx, myPos.Y + 1.5, tz)
+            if not noliHasLOS(originPart, myChar, targetChar, lookPos) then
+                local wp = points[startIdx]
+                if not wp then return noliDirectDir(originPart, targetPos) end
+                local dir = Vector3.new(wp.Position.X - px, 0, wp.Position.Z - pz)
+                if dir.Magnitude < 0.5 then return nil end
+                return dir.Unit
+            end
+
+            local dir = Vector3.new(tx - px, 0, tz - pz)
+            if dir.Magnitude < 0.5 then return nil end
+            return dir.Unit
+        end
+
+        local function resetDashRuntime()
+            if as then
+                as = false
+                local ch = u.Character
+                local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    hum.WalkSpeed = 16
+                    hum.AutoRotate = true
+                    hum:Move(Vector3.new(0, 0, 0))
+                end
+            end
+            aA = {}
+            aB = 1
+            aD = nil
+            aE = nil
+            aF = nil
+            at = 0
+            au = false
+            av = false
+            aw = false
+        end
+
+        local function stopNoliLogic()
+            resetDashRuntime()
+            if ar then
+                pcall(function()
+                    f:UnbindFromRenderStep(aq)
+                end)
+                ar = false
+            end
+        end
+
+        local function noliRender(dt)
+            local ch = u.Character
+            if not ch or ch.Name ~= "Noli" then
+                if aw or au then resetDashRuntime() end
+                return
+            end
+            local hum = ch:FindFirstChild("Humanoid")
+            local root = ch:FindFirstChild("HumanoidRootPart")
+            if not hum or not root or hum.Health <= 0 then
+                if aw or au then resetDashRuntime() end
+                return
+            end
+
+            local rushState = ch:GetAttribute("VoidRushState")
+            if rushState ~= "Charging" and rushState ~= "Dashing" then
+                if aw or au then resetDashRuntime() end
+                return
+            end
+
+            local cam = svc.WS.CurrentCamera
+            if not cam then return end
+            local closest = GetClosestPlayer(200)
+
+            local function horizontalCameraDir()
+                local look = cam.CFrame.LookVector
+                local flat = Vector3.new(look.X, 0, look.Z)
+                return flat.Magnitude > 1e-3 and flat.Unit or nil
+            end
+            local function horizontalAngleTo(dir)
+                local look = root.CFrame.LookVector
+                local flat = Vector3.new(look.X, 0, look.Z)
+                if flat.Magnitude < 1e-3 then return math.pi end
+                return math.acos(math.clamp(flat.Unit:Dot(dir), -1, 1))
+            end
+            local function lockCameraTo(dir)
+                local look = cam.CFrame.LookVector
+                local dot = math.clamp(look.X * dir.X + look.Z * dir.Z, -1, 1)
+                if math.acos(dot) > aR then
+                    cam.CFrame = CFrame.lookAt(cam.CFrame.Position, cam.CFrame.Position + dir)
+                end
+            end
+
+            if rushState == "Charging" then
+                if not aw then
+                    aw = true
+                    au = false
+                    av = false
+                    aE = nil
+                    aF = nil
+                    noliClearPath()
+                end
+
+                if localAutoTarget then
+                    local steer = noliSteerDirection(root, ch, closest)
+                    if steer then
+                        aF = noliShortestTurn(aF, steer, dt or 1.6666666666666665E-2, aQ)
+                        lockCameraTo(aF)
+                        hum:Move(aF)
+                    end
+                end
+
+            elseif rushState == "Dashing" then
+                if not au then
+                    au = true
+                    as = true
+                    hum.AutoRotate = false
+                    if localRushControl then
+                        hum.WalkSpeed = aG
+                    end
+                    at = os.clock()
+                    local look = root.CFrame.LookVector
+                    look = Vector3.new(look.X, 0, look.Z)
+                    aE = look.Magnitude > 1e-3 and look.Unit or nil
+                end
+
+                local steer
+                if localAutoTarget then
+                    steer = noliSteerDirection(root, ch, closest)
+                end
+                if not steer and localRushControl then
+                    steer = horizontalCameraDir()
+                end
+
+                if not av then
+                    av = true
+                    if not steer and localAutoTarget and closest
+                        and closest.Character and closest.Character:FindFirstChild("HumanoidRootPart") then
+                        steer = noliDirectDir(root, closest.Character.HumanoidRootPart.Position)
+                    end
+                    if steer then aE = steer end
+                elseif steer then
+                    local elapsed = at > 0 and (os.clock() - at) or 0
+                    local turnSpeed
+                    if localAutoTarget then
+                        turnSpeed = math.max(noliTurnRate(elapsed), aL)
+                    else
+                        turnSpeed = aM * aH
+                    end
+                    aE = noliShortestTurn(aE, steer, dt or 1.6666666666666665E-2, turnSpeed)
+                end
+
+                local dir = aE
+                if dir and dir.Magnitude > 0 then
+                    if horizontalAngleTo(dir) > aR then
+                        root.CFrame = CFrame.new(root.Position, root.Position + dir)
+                    end
+
+                    local canPush = ax or localAutoTarget
+                    if canPush and localAutoTarget and not ax then
+                        NoliCollisionRayParams.FilterDescendantsInstances = { ch }
+                        local probeLen = math.max(3, aG * math.min(dt or 1.6666666666666665E-2, 0.05) + 1.5)
+                        if workspace:Raycast(root.Position, dir * probeLen, NoliCollisionRayParams) then
+                            canPush = false
+                        end
+                    end
+                    if canPush then
+                        local velocity = Vector3.new(
+                            dir.X * aG,
+                            root.AssemblyLinearVelocity.Y,
+                            dir.Z * aG
+                        )
+                        root.AssemblyLinearVelocity = velocity
+                        for _, child in ipairs(root:GetChildren()) do
+                            if child:IsA("BodyVelocity") then
+                                child.Velocity = velocity
+                            elseif child:IsA("LinearVelocity") then
+                                child.VectorVelocity = velocity
+                            end
+                        end
+                    end
+
+                    if localRushControl or localAutoTarget then
+                        hum:Move(dir)
+                    end
+
+                    if localAutoTarget then
+                        lockCameraTo(dir)
+                    end
+                end
+            end
+        end
+
+        local function NoliLogicManager_FUNC()
+            stopNoliLogic()
+            if not localRushControl and not localAutoTarget then
+                return
+            end
+            pcall(function()
+                f:UnbindFromRenderStep(aq)
+                f:BindToRenderStep(aq, Enum.RenderPriority.Camera.Value + 2, noliRender)
+            end)
+            ar = true
+        end
+
+        local aS = getNetworkLibrary()
+        local aT = false
+        local aU
+
+        local function installNoliAntiCrashHook()
+            if aT then return end
+            aS = aS or getNetworkLibrary()
+            if type(aS) ~= "table" or type(aS.FireServerConnection) ~= "function" then return end
+            if type(hookfunction) ~= "function" then return end
+            local hookedFn = hookfunction(aS.FireServerConnection, function(aV, aW, aX, ...)
+                if ax and aW == u.Name .. "VoidRushCollision" and aX == "REMOTE_EVENT" then
+                    local aY = select(1, ...)
+                    if aY ~= nil then
+                        return nil
+                    end
+                end
+                if type(aU) == "function" then
+                    return aU(aV, aW, aX, ...)
+                end
+            end)
+            aU = hookedFn
+            aT = true
+        end
+
+        local function stopCurrentVoidRush()
+            local ch = u.Character
+            if not ch or ch.Name ~= "Noli" then return end
+            local rushState = ch:GetAttribute("VoidRushState")
+            if not aS then aS = getNetworkLibrary() end
+            if type(aS) ~= "table" or type(aS.FireServerConnection) ~= "function" then return end
+            if rushState == "Charging" then
+                aS:FireServerConnection(
+                    u.Name .. "VoidRushCancel", "REMOTE_EVENT"
+                )
+            elseif rushState == "Dashing" then
+                local held
+                pcall(function()
+                    local actors = require(d.Modules.Gameplay.Actors)
+                    local actor = actors.CurrentActors and actors.CurrentActors[u]
+                    held = actor and actor.HeldAbilities and actor.HeldAbilities.VoidRush
+                end)
+                aS:FireServerConnection(
+                    u.Name .. "VoidRushCollision", "REMOTE_EVENT", held
+                )
+            end
+        end
+
+        local function enableAntiCrash()
+            installNoliAntiCrashHook()
+            ax = true
+        end
+
+        local function disableAntiCrash()
+            local was = ax
+            ax = false
+            if was then pcall(stopCurrentVoidRush) end
+        end
+
+        local a_
+        local a0 = {}
+        local a1 = 10
+
+        local function cleanUpAutoDetonate()
+            if a_ then
+                a_:Disconnect()
+                a_ = nil
+            end
+            table.clear(a0)
+        end
+
+        local function setAutoDetonate(on)
+            if on then
+                cleanUpAutoDetonate()
+                local ok, projSystem = pcall(require, game:GetService("ReplicatedStorage").Systems.Player.Game.ProjectileReplication)
+                if not ok or type(projSystem) ~= "table" then return end
+                local a4 = 0
+                a_ = f.Heartbeat:Connect(function()
+                    local projectiles = projSystem.Projectiles
+                    if not projectiles then return end
+
+                    for id in pairs(a0) do
+                        if not projectiles[id] then
+                            a0[id] = nil
+                        end
+                    end
+
+                    for id, proj in pairs(projectiles) do
+                        if (proj.Running ~= false or proj.State == "Running") and not a0[id] then
+                            local pos = proj.Model and proj.Model.Parent and proj.Model:GetPivot().Position
+                                or typeof(proj.PreviousCFrame) == "CFrame" and proj.PreviousCFrame.Position
+                                or typeof(proj.CFrame) == "CFrame" and proj.CFrame.Position
+
+                            if pos then
+                                local isNova = false
+                                if proj.Model then
+                                    local name = string.lower(proj.Model.Name)
+                                    isNova = string.find(name, "nova") or string.find(name, "star") or string.find(name, "void")
+                                else
+                                    for _, val in pairs(proj) do
+                                        if type(val) == "string" then
+                                            local lname = string.lower(val)
+                                            if string.find(lname, "nova") or string.find(lname, "star") or string.find(lname, "void") then
+                                                isNova = true
+                                                break
+                                            end
+                                        end
+                                    end
+                                end
+
+                                if isNova then
+                                    local survivors = getSurvivors()
+                                    if not survivors then return end
+                                    for _, model in ipairs(survivors:GetChildren()) do
+                                        local root2 = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+                                        if root2 then
+                                            if (pos - root2.Position).Magnitude <= a1 then
+                                                if os.clock() - a4 > 0.1 then
+                                                    a0[id] = true
+                                                    a4 = os.clock()
+                                                    FireAbility("Nova")
+                                                end
+                                                break
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end)
+            else
+                cleanUpAutoDetonate()
+            end
+        end
+
+        KP.setNoliRushControl = function(on)
+            localRushControl = on and true or false
+            pcall(NoliLogicManager_FUNC)
+        end
+        KP.setNoliAutoCrash = function(on)
+            if on then pcall(enableAntiCrash) else pcall(disableAntiCrash) end
+        end
+        KP.setNoliAutoTarget = function(on)
+            localAutoTarget = on and true or false
+            pcall(NoliLogicManager_FUNC)
+        end
+        KP.setNoliDashSpeed = function(v) aG = tonumber(v) or 60 end
+        KP.setNoliRushStrength = function(v)
+            aH = math.clamp((tonumber(v) or 100) / 100, 0, 1)
+        end
+        KP.setNoliAutoDetonate = function(on) pcall(setAutoDetonate, on) end
+
+        local sec = tabKiller:Section({ Title = "Noli", Opened = false })
+
+        sec:Toggle({
+            Title = "Noli 冲刺控制", Description = "冲刺时沿镜头方向控制移动",
+            Type = "Checkbox", Flag = "noliRushControl", Default = false,
+            Callback = function(on) KP.setNoliRushControl(on) end
+        })
+        sec:Toggle({
+            Title = "Noli 冲刺防崩溃", Description = "拦截冲刺碰撞导致的崩溃/卡死",
+            Type = "Checkbox", Flag = "noliAntiCrash", Default = false,
+            Callback = function(on) KP.setNoliAutoCrash(on) end
+        })
+        sec:Toggle({
+            Title = "Noli 冲刺自动锁敌", Description = "冲刺时自动转向最近的幸存者",
+            Type = "Checkbox", Flag = "noliAutoTarget", Default = false,
+            Callback = function(on) KP.setNoliAutoTarget(on) end
+        })
+        sec:Slider({
+            Title = "冲刺速度", Flag = "noliDashSpeed", Step = 5,
+            Value = { Min = 50, Max = 200, Default = 60 },
+            Callback = function(v) KP.setNoliDashSpeed(v) end
+        })
+        sec:Slider({
+            Title = "冲刺控制力度（%）", Flag = "noliRushStrength", Step = 1,
+            Value = { Min = 0, Max = 100, Default = 100 },
+            Callback = function(v) KP.setNoliRushStrength(v) end
+        })
+        sec:Toggle({
+            Title = "自动引爆新星", Description = "新星弹体靠近幸存者时自动引爆",
+            Type = "Checkbox", Flag = "noliAutoNova", Default = false,
+            Callback = function(on) KP.setNoliAutoDetonate(on) end
+        })
+    end
+
+    -- ── Nosferatu 分区 ────────────────────────────────────────
+    do
+        local KCFG = {
+            ANosferatuHook = false,
+            ANosferatuHookCoolDown = 0.3,
+            SixerInfinitePursuit = false,
+            NosferatuInfiniteDive = false,
+            NosferatuBloodhookAim = false,
+        }
+
+        -- 自动钩子小游戏
+        local nosHookConn
+        local function Auto_Nosferatu_Hook_FUNC()
+            if nosHookConn then
+                nosHookConn:Disconnect()
+                nosHookConn = nil
+            end
+
+            if not KCFG.ANosferatuHook then return end
+
+            local okT, tempUI = pcall(function() return u.PlayerGui:WaitForChild("TemporaryUI", 5) end)
+            local uiRoot = okT and tempUI
+            if not uiRoot then return end
+
+            local function fireLoop(frame)
+                local target = frame
+                task.spawn(function()
+                    while true do
+                        if not KCFG.ANosferatuHook then break end
+                        if not target or not target:IsDescendantOf(game) then break end
+
+                        local playersFolder = workspace:FindFirstChild("Players")
+                        local playersKillers = playersFolder and playersFolder:FindFirstChild("Killers")
+                        local nosModel = playersKillers and playersKillers:FindFirstChild("Nosferatu")
+                        local killerPlayer = nosModel and c:GetPlayerFromCharacter(nosModel)
+
+                        if killerPlayer and A then
+                            pcall(function()
+                                A:FireServer(killerPlayer.Name .. "NosHookQTE", { buffer.fromstring"\1\1" })
+                            end)
+                        end
+
+                        task.wait(KCFG.ANosferatuHookCoolDown)
+                    end
+                end)
+            end
+
+            local qte = uiRoot:FindFirstChild("QTE")
+            if qte and qte:IsA("Frame") then
+                fireLoop(qte)
+            end
+
+            nosHookConn = uiRoot.ChildAdded:Connect(function(child)
+                if child.Name == "QTE" then
+                    task.wait(1)
+                    fireLoop(child)
+                end
+            end)
+        end
+
+        -- 修改 Nosferatu 配置（无限飞行 / 俯冲控制 / 天灾控制）
+        local cachedCfg = {}
+        local function modifyNosConfig(apply)
+            local ok, cfg = pcall(function()
+                return require(x.Killers.Nosferatu.Config)
+            end)
+            if ok and type(cfg) == "table" then
+                apply(cfg)
+            end
+
+            pcall(function()
+                if type(getgc) ~= "function" then return end
+                for _, obj in pairs(getgc(true)) do
+                    if type(obj) == "table" then
+                        if rawget(obj, "AscentFlight") or rawget(obj, "AscentBite") or rawget(obj, "Spire") then
+                            apply(obj)
+                        elseif rawget(obj, "Config") and type(obj.Config) == "table" and (obj.Config.AscentFlight or obj.Config.Spire) then
+                            apply(obj.Config)
+                        end
+                    end
+                end
+            end)
+        end
+
+        -- Nosferatu 俯冲自瞄
+        local ax = {
+            Settings = { Enabled = false, AimSmoothness = 0.5 },
+            State = { CurrentTarget = nil }
+        }
+
+        local function HandleDiveAim(dt)
+            if not ax.Settings.Enabled then return end
+
+            local myRoot = GetMyRoot()
+            if not myRoot then return end
+
+            local bodyVel = myRoot:FindFirstChildWhichIsA("BodyVelocity")
+            local isDiving = bodyVel and bodyVel.MaxForce.X == 10000000
+                and bodyVel.MaxForce.Y == 10000000
+
+            if not isDiving then
+                ax.State.CurrentTarget = nil
+                return
+            end
+
+            local target = ax.State.CurrentTarget
+            local targetHum = target and target:FindFirstChildOfClass("Humanoid")
+            local targetRoot = target and target:FindFirstChild("HumanoidRootPart")
+            local survivors = getSurvivors()
+            if not targetRoot or not targetHum or targetHum.Health <= 0
+                or not survivors or not target:IsDescendantOf(survivors) then
+                target = FindTarget({ Folder = survivors, Screen2D = true })
+                ax.State.CurrentTarget = target
+                targetRoot = target and target:FindFirstChild("HumanoidRootPart")
+            end
+            if not targetRoot then return end
+
+            local cam = svc.WS.CurrentCamera
+            if not cam then return end
+
+            local vel = targetRoot.AssemblyLinearVelocity
+            if vel.Magnitude > 100 then vel = Vector3.zero end
+            local aimPos = targetRoot.Position + vel * 0.08
+            local delta = aimPos - myRoot.Position
+            if delta.Magnitude <= 0.05 then return end
+
+            local alpha = 1 - math.exp(-18 * math.min(tonumber(dt) or 1.6666666666666665E-2, 0.1))
+            cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, aimPos), alpha)
+
+            local curVel = bodyVel.Velocity
+            local speed = math.max(curVel.Magnitude, myRoot.AssemblyLinearVelocity.Magnitude)
+            if speed > 5 then
+                local desired = delta.Unit * speed
+                bodyVel.Velocity = curVel:Lerp(desired, alpha)
+            end
+        end
+
+        local function ToggleNosferatuMain(on)
+            ax.Settings.Enabled = on
+            if on then
+                f:BindToRenderStep("NosDiveAimbot", Enum.RenderPriority.Camera.Value + 1, HandleDiveAim)
+            else
+                f:UnbindFromRenderStep("NosDiveAimbot")
+                ax.State.CurrentTarget = nil
+            end
+        end
+
+        -- 血钩自瞄（原版 Bloodhook Aim）
+        local aA = {
+            Settings = {
+                Smoothness = 1,
+                AdditionalLead = 0.03,
+                MaxLeadTime = 1.25,
+                TargetRefresh = 0.1,
+                WallCheck = false,
+                MaxTargetSpeed = 120,
+            },
+            State = { Actor = nil, Target = nil, Status = "Disabled" },
+        }
+
+        local function Survivors()
+            local folder = getSurvivors()
+            if folder and folder:IsDescendantOf(b) then return folder end
+            local playersFolder = b:FindFirstChild("Players")
+            return playersFolder and playersFolder:FindFirstChild("Survivors")
+        end
+
+        do
+            local aC = aA.Settings
+            local aD = aA.State
+            local aE = "NosferatuBloodhookBodyAim"
+            local aF, aG
+            local aH = 0
+            local aI, aJ = -math.huge, -math.huge
+            local aK, aL, aM
+            local aN = 0
+            local aO, aP
+            local aQ = setmetatable({}, { __mode = "k" })
+
+            local function restoreRotation()
+                if aO and aO.Parent then
+                    aO.AutoRotate = aP
+                end
+                aO, aP = nil, nil
+            end
+
+            local function clearCast()
+                restoreRotation()
+                aK, aL, aM = nil, nil, nil
+                aD.Target = nil
+                aN = aC.TargetRefresh
+            end
+
+            local function lookupActor()
+                if not aG and os.clock() - aI >= 2 then
+                    aI = os.clock()
+                    local ok, actors = pcall(function()
+                        return require(d.Modules.Gameplay.Actors)
+                    end)
+                    if ok and type(actors) == "table" then aG = actors end
+                end
+                local current = aG and aG.CurrentActors
+                if type(current) ~= "table" then return nil end
+                local function valid(actor)
+                    return type(actor) == "table" and not actor.Destroyed
+                        and (actor.ActorName == "Nosferatu")
+                        and (actor.Player == u or actor.Rig == u.Character)
+                        and typeof(actor.Rig) == "Instance" and actor.Rig.Parent
+                        and type(actor.Config) == "table" and type(actor.Config.Uppercut) == "table"
+                end
+                if valid(current[u]) then return current[u] end
+                if u.Character and valid(current[u.Character]) then return current[u.Character] end
+                for _, actor in pairs(current) do
+                    if valid(actor) then return actor end
+                end
+                return nil
+            end
+
+            local function findTarget(rig, originPos, reach)
+                local folder = Survivors()
+                if not folder then return nil end
+                local best, bestDist = nil, math.huge
+                local rayParams = aC.WallCheck and r.killerRayParams(rig)
+                for _, model in ipairs(folder:GetChildren()) do
+                    if model:IsA("Model") then
+                        local hrp = r.liveTargetRoot(model, folder, originPos, reach, true, false)
+                        if hrp then
+                            local delta = hrp.Position - originPos
+                            local dist = delta.Magnitude
+                            if dist < bestDist and (not rayParams or dist < 0.001
+                                or not b:Raycast(originPos, delta, rayParams)) then
+                                bestDist, best = dist, model
+                            end
+                        end
+                    end
+                end
+                return best
+            end
+
+            local function predict(hrp, originPos, projectileSpeed, remainingTime)
+                local now = os.clock()
+                local vel = hrp.AssemblyLinearVelocity
+                if vel.Magnitude > aC.MaxTargetSpeed then vel = Vector3.zero end
+
+                vel = vel * Vector3.new(1, 0, 1)
+                local rec = aQ[hrp]
+                if rec and now - rec.Time < 0.5 then
+                    vel = rec.Velocity:Lerp(vel, 1 - math.exp(-14 * math.max(0, now - rec.Time)))
+                end
+                aQ[hrp] = { Time = now, Velocity = vel }
+                local lead = remainingTime + aC.AdditionalLead
+                local delta = hrp.Position + vel * lead - originPos
+                local intercept = math.clamp(lead + r.interceptTime(delta, vel, projectileSpeed), 0, aC.MaxLeadTime)
+                return hrp.Position + vel * intercept
+            end
+
+            local function render(dt)
+                if not KCFG.NosferatuBloodhookAim then clearCast(); return end
+                local actor = aD.Actor
+                if not actor or actor.Destroyed or not actor.Rig or not actor.Rig.Parent
+                    or (actor.Player ~= u and actor.Rig ~= u.Character) then
+                    clearCast(); return
+                end
+                local rig = actor.Rig
+                local rootPart = rig.PrimaryPart or rig:FindFirstChild("HumanoidRootPart")
+                local hum = rig:FindFirstChildOfClass("Humanoid")
+                if not rootPart or not hum or hum.Health <= 0 or rootPart.Anchored then clearCast(); return end
+
+                local anim = actor.Animations and actor.Animations.Uppercut
+                local animLoop = actor.Animations and actor.Animations.UppercutPullingLoop
+                local animWinner = actor.Animations and actor.Animations.UppercutWinner
+                if not anim or not anim.IsPlaying or anim.WeightTarget <= 0
+                    or (animLoop and animLoop.IsPlaying and animLoop.WeightTarget > 0)
+                    or (animWinner and animWinner.IsPlaying and animWinner.WeightTarget > 0) then
+                    clearCast(); aD.Status = "Waiting for Bloodhook"; return
+                end
+                local now = os.clock()
+                local timePos = anim.TimePosition
+                if anim ~= aK or (aL and timePos < aL - 0.1) then
+                    clearCast()
+                    aK = anim
+                    local speed = math.abs(anim.Speed)
+                    aM = now - timePos / (speed > 0.001 and speed or 1)
+                end
+                aL = timePos
+                local cfg = actor.Config.Uppercut
+                local windup = cfg.Windup or (0.8333333333333334)
+                local remain = windup - (now - aM)
+                if remain <= 0 then
+                    restoreRotation(); aD.Target = nil; aD.Status = "Released: body aim stopped"; return
+                end
+                local projSpeed = cfg.ProjectileSpeed or 330
+                local projLife = cfg.ProjectileLifetime or (0.3333333333333333)
+                if projSpeed <= 0 or projLife <= 0 then clearCast(); return end
+                local reach = projSpeed * projLife
+                aN = aN + dt
+                if aN >= aC.TargetRefresh then
+                    aN = 0
+                    aD.Target = findTarget(rig, rootPart.Position, reach)
+                end
+                local targetRoot = r.liveTargetRoot(aD.Target, Survivors(), rootPart.Position, reach, true, false)
+                if not targetRoot then
+                    aD.Target = nil; restoreRotation(); aD.Status = "No target in reach"; return
+                end
+                local aimPos = predict(targetRoot, rootPart.Position, projSpeed, remain)
+                local flatAim = Vector3.new(aimPos.X, rootPart.Position.Y, aimPos.Z)
+                if (flatAim - rootPart.Position).Magnitude < 0.001 then return end
+                if aO ~= hum then
+                    restoreRotation()
+                    aO, aP = hum, hum.AutoRotate
+                    hum.AutoRotate = false
+                end
+                local alpha = 1 - (1 - math.clamp(aC.Smoothness, 0, 1)) ^ (math.max(0, dt) * 60)
+                local targetCF = CFrame.lookAt(rootPart.Position, flatAim)
+                rootPart.CFrame = CFrame.new(rootPart.Position) * rootPart.CFrame.Rotation:Lerp(targetCF.Rotation, alpha)
+                aD.Status = "Aiming at " .. tostring(aD.Target and aD.Target.Name)
+            end
+
+            function aA.SetEnabled(on)
+                KCFG.NosferatuBloodhookAim = on == true
+                if aF then aF:Disconnect(); aF = nil end
+                f:UnbindFromRenderStep(aE)
+                clearCast()
+                aD.Actor = nil
+                if not on then
+                    table.clear(aQ)
+                    aD.Status = "Disabled"
+                    return
+                end
+                aH = 0.2
+                aF = f.Heartbeat:Connect(function(dt)
+                    aH = aH + dt
+                    if aH < 0.2 then return end
+                    aH = 0
+                    local actor = lookupActor()
+                    if actor ~= aD.Actor then clearCast(); aD.Actor = actor end
+                    if not actor then
+                        aD.Status = "Local Nosferatu actor unavailable"
+                    end
+                end)
+                f:BindToRenderStep(aE, Enum.RenderPriority.Camera.Value + 2, render)
+            end
+        end
+
+        -- 无限俯冲判定拖尾
+        local aw = getNetworkLibrary()
+        local ax2 = false
+        local az2
+        local function InstallSixerInfinitePursuitHook()
+            if ax2 then return end
+            aw = aw or getNetworkLibrary()
+            if type(aw) ~= "table" or type(aw.FireServerConnection) ~= "function" then return end
+            if type(hookfunction) ~= "function" then return end
+            local hookedNet = hookfunction(aw.FireServerConnection, function(aA2, aB2, aC2, ...)
+                local char = u.Character
+                if KCFG.SixerInfinitePursuit
+                    and aB2 == u.Name .. "666Crashed"
+                    and char and char.Name == "Sixer"
+                    and char:GetAttribute("PursuitState") ~= nil then
+                    local aE2 = select(1, ...)
+                    if aE2 == "Landed" or aE2 == "Slide" or aE2 == "Crashed" then
+                        return nil
+                    end
+                end
+                if KCFG.NosferatuInfiniteDive
+                    and aB2 == u.Name .. "NosAirDiveLand"
+                    and char and char.Name == "Nosferatu" then
+                    return nil
+                end
+                if type(az2) == "function" then
+                    return az2(aA2, aB2, aC2, ...)
+                end
+            end)
+            az2 = hookedNet
+            ax2 = true
+        end
+
+        local sec = tabKiller:Section({ Title = "Nosferatu", Opened = false })
+
+        KP.setNosAutoHook = function(on)
+            KCFG.ANosferatuHook = on and true or false
+            pcall(Auto_Nosferatu_Hook_FUNC)
+        end
+        KP.setNosHookCD = function(v) KCFG.ANosferatuHookCoolDown = tonumber(v) or 0.3 end
+        KP.setNosUnlimitedFly = function(on)
+            pcall(function()
+                modifyNosConfig(function(cfg)
+                    if cfg.AscentFlight then
+                        if cachedCfg.Duration == nil then
+                            cachedCfg.Duration = cfg.AscentFlight.Duration or 10
+                        end
+                        cfg.AscentFlight.Duration = on and 999999 or cachedCfg.Duration
+                    end
+                end)
+            end)
+        end
+        KP.setNosDiveControl = function(on)
+            pcall(function()
+                modifyNosConfig(function(cfg)
+                    if cfg.AscentBite then
+                        if cachedCfg.TurnSpeed == nil then
+                            cachedCfg.TurnSpeed = cfg.AscentBite.TurnSpeed or 4
+                        end
+                        cfg.AscentBite.TurnSpeed = on and 999999 or cachedCfg.TurnSpeed
+                    end
+                    if cfg.Ascent then
+                        if cachedCfg.CanTurn == nil then
+                            cachedCfg.CanTurn = cfg.Ascent.CanTurn or false
+                        end
+                        cfg.Ascent.CanTurn = on and true or cachedCfg.CanTurn
+                    end
+                end)
+            end)
+        end
+        KP.setNosCataclysmControl = function(on)
+            pcall(function()
+                modifyNosConfig(function(cfg)
+                    if cfg.Spire then
+                        if cachedCfg.TurnControl == nil then
+                            cachedCfg.TurnControl = cfg.Spire.TurnControl or 10
+                        end
+                        cfg.Spire.TurnControl = on and 999999 or cachedCfg.TurnControl
+                    end
+                end)
+            end)
+        end
+        KP.setNosDiveAimbot = function(on)
+            pcall(ToggleNosferatuMain, on and true or false)
+        end
+        KP.setNosBloodhookAim = function(on)
+            pcall(aA.SetEnabled, on and true or false)
+        end
+        KP.setNosInfiniteDive = function(on)
+            KCFG.NosferatuInfiniteDive = on and true or false
+            pcall(InstallSixerInfinitePursuitHook)
+            if not on then
+                pcall(function()
+                    local char = u.Character
+                    if char and char.Name == "Sixer" and char:GetAttribute("PursuitState") ~= nil and aw and type(aw.FireServerConnection) == "function" then
+                        aw:FireServerConnection(u.Name .. "666Crashed", "REMOTE_EVENT", "Slide")
+                    end
+                end)
+            end
+        end
+
+        sec:Toggle({
+            Title = "自动完成钩子小游戏", Description = "自动发送钩子 QTE（NosHookQTE）",
+            Type = "Checkbox", Flag = "nosAutoHook", Default = false,
+            Callback = function(on) KP.setNosAutoHook(on) end
+        })
+        sec:Slider({
+            Title = "小游戏冷却", Flag = "nosHookCD", Step = 0.05,
+            Value = { Min = 0.1, Max = 1, Default = 0.3 },
+            Callback = function(v) KP.setNosHookCD(v) end
+        })
+        sec:Toggle({
+            Title = "无限飞行", Description = "解除飞行技能的持续时间限制",
+            Type = "Checkbox", Flag = "nosUnlimitedFly", Default = false,
+            Callback = function(on) KP.setNosUnlimitedFly(on) end
+        })
+        sec:Toggle({
+            Title = "俯冲控制", Description = "解除俯冲转向 / 控制速度限制",
+            Type = "Checkbox", Flag = "nosDiveControl", Default = false,
+            Callback = function(on) KP.setNosDiveControl(on) end
+        })
+        sec:Toggle({
+            Title = "天灾控制", Description = "解除天灾（Spire）转向控制限制",
+            Type = "Checkbox", Flag = "nosCataclysmControl", Default = false,
+            Callback = function(on) KP.setNosCataclysmControl(on) end
+        })
+        sec:Toggle({
+            Title = "Nosferatu 俯冲自瞄", Description = "俯冲时自动锁定视野内最近的幸存者",
+            Type = "Checkbox", Flag = "nosDiveAimbot", Default = false,
+            Callback = function(on) KP.setNosDiveAimbot(on) end
+        })
+        sec:Toggle({
+            Title = "血钩自瞄", Description = "施放血钩时自动预判并瞄准幸存者",
+            Type = "Checkbox", Flag = "nosBloodhookAim", Default = false,
+            Callback = function(on) KP.setNosBloodhookAim(on) end
+        })
+        sec:Toggle({
+            Title = "无限俯冲判定拖尾", Description = "保持俯冲判定持续生效，直到命中幸存者",
+            Type = "Checkbox", Flag = "nosInfiniteDive", Default = false,
+            Callback = function(on) KP.setNosInfiniteDive(on) end
+        })
+    end
+
+    KP.applyFlags = function(F)
+        if type(F) ~= "table" then return end
+        if F.k1x4WallCheck ~= nil then pcall(KP.set1x4WallCheck, F.k1x4WallCheck) end
+        if type(F.k1x4FOV) == "number" then pcall(KP.set1x4FOV, F.k1x4FOV) end
+        if type(F.k1x4MassLead) == "number" then pcall(KP.set1x4MassLead, F.k1x4MassLead) end
+        if type(F.k1x4EntLead) == "number" then pcall(KP.set1x4EntLead, F.k1x4EntLead) end
+        if F.k1x4Enabled ~= nil then pcall(KP.set1x4Enabled, F.k1x4Enabled) end
+
+        if type(F.noliDashSpeed) == "number" then pcall(KP.setNoliDashSpeed, F.noliDashSpeed) end
+        if type(F.noliRushStrength) == "number" then pcall(KP.setNoliRushStrength, F.noliRushStrength) end
+        if F.noliRushControl ~= nil then pcall(KP.setNoliRushControl, F.noliRushControl) end
+        if F.noliAutoTarget ~= nil then pcall(KP.setNoliAutoTarget, F.noliAutoTarget) end
+        if F.noliAntiCrash ~= nil then pcall(KP.setNoliAutoCrash, F.noliAntiCrash) end
+        if F.noliAutoNova ~= nil then pcall(KP.setNoliAutoDetonate, F.noliAutoNova) end
+
+        if type(F.nosHookCD) == "number" then pcall(KP.setNosHookCD, F.nosHookCD) end
+        if F.nosAutoHook ~= nil then pcall(KP.setNosAutoHook, F.nosAutoHook) end
+        if F.nosUnlimitedFly ~= nil then pcall(KP.setNosUnlimitedFly, F.nosUnlimitedFly) end
+        if F.nosDiveControl ~= nil then pcall(KP.setNosDiveControl, F.nosDiveControl) end
+        if F.nosCataclysmControl ~= nil then pcall(KP.setNosCataclysmControl, F.nosCataclysmControl) end
+        if F.nosDiveAimbot ~= nil then pcall(KP.setNosDiveAimbot, F.nosDiveAimbot) end
+        if F.nosBloodhookAim ~= nil then pcall(KP.setNosBloodhookAim, F.nosBloodhookAim) end
+        if F.nosInfiniteDive ~= nil then pcall(KP.setNosInfiniteDive, F.nosInfiniteDive) end
+    end
+end
+
+-- ============================================================
+-- JANE DOE TAB - WORKING FOREVER HOLD (from noodles_script)
+-- ============================================================
+
+local tabJaneDoe = win:Tab({ Title = "Jane Doe", Icon = "gem" })
+local jd_Run = svc.Run
+local jd_RS = svc.RS
+local jd_lp = lp
+local jd_Camera = svc.WS.CurrentCamera
+
+local jd_RemoteEvent = nil
+local jd_NetworkRF = nil
+
+pcall(function()
+    jd_RemoteEvent = jd_RS:WaitForChild("Modules",10):WaitForChild("Network",10):WaitForChild("Network",10):WaitForChild("RemoteEvent",10)
+end)
+pcall(function()
+    jd_NetworkRF = jd_RS:WaitForChild("Modules",10):WaitForChild("Network",10):WaitForChild("Network",10):WaitForChild("RemoteFunction",10)
+end)
+
+local jd_enabled = false
+local jd_aimbotOn = false
+local jd_patched = false
+local jd_unloaded = false
+local jd_AIM_OFFSET = -0.3
+local jd_PREDICTION = 0.6
+local jd_hatchetAimEnabled = false
+local jd_aimMethod = "HumanoidRoot Lock + Camera Lock"
+local jd_janeDoeHooked = false
+local jd_axeAimHookFn = nil
+local jd_killerMotionData = {}
+
+-- FOREVER HOLD (MAX SPEED 250) - THIS IS THE 999 PAST INPUT TRICK
+local jd_foreverHold = false
+local jd_foreverHoldThread = nil
+
+local function jd_overrideCrystalValues()
+    pcall(function()
+        local actors = require(svc.RS.Modules.Gameplay.Actors)
+        if not actors then return end
+        
+        local janeActor = actors.CurrentActors[svc.Players.LocalPlayer]
+        if not janeActor then return end
+        
+        if janeActor.Config and janeActor.Config.Crystal then
+            janeActor.Config.Crystal.MinChargeTime = 0.01
+            janeActor.Config.Crystal.MaxChargeTime = 0.05
+            janeActor.Config.Crystal.ChannelTime = 0.01
+            janeActor.Config.Crystal.ChargeSpeedMult = 100
+            janeActor.Config.Crystal.MaxSpeed = 250
+            janeActor.Config.Crystal.MinSpeed = 250
+            print("[Jane Doe] ⚡ Forever Hold - MAX SPEED 250!")
+        end
+    end)
+end
+
+-- THIS IS THE 999 PAST INPUT TRICK
+local function jd_forceMaxCharge()
+    pcall(function()
+        local actors = require(svc.RS.Modules.Gameplay.Actors)
+        if not actors then return end
+        
+        local janeActor = actors.CurrentActors[svc.Players.LocalPlayer]
+        if not janeActor then return end
+        
+        if janeActor.State then
+            -- Set CrystalFullChargeTime to 999 seconds in the past
+            -- This tricks the game into thinking we've been holding for 999 seconds
+            janeActor.State.CrystalFullChargeTime = os.clock() - 999
+        end
+    end)
+end
+
+local function jd_toggleForeverHold(on)
+    jd_foreverHold = on
+    
+    if on then
+        print("[Jane Doe] 🚀 Forever Hold ENABLED - 999 past input trick ACTIVE (Max Speed: 250)")
+        jd_overrideCrystalValues()
+        
+        if jd_foreverHoldThread then
+            task.cancel(jd_foreverHoldThread)
+            jd_foreverHoldThread = nil
+        end
+        
+        jd_foreverHoldThread = task.spawn(function()
+            while jd_foreverHold do
+                pcall(function()
+                    -- Keep setting the charge time to 999 seconds in the past
+                    jd_forceMaxCharge()
+                    
+                    -- Update GUI to show 100%
+                    local playerGui = svc.Players.LocalPlayer.PlayerGui
+                    if playerGui then
+                        local tempUI = playerGui:FindFirstChild("TemporaryUI")
+                        if tempUI then
+                            local chargeUI = tempUI:FindFirstChild("ChargeUI")
+                            if chargeUI then
+                                local bar = chargeUI:FindFirstChild("Bar")
+                                if bar then
+                                    local percent = bar:FindFirstChild("Percent")
+                                    if percent then
+                                        percent.Text = "100%"
+                                    end
+                                    bar.ImageColor3 = Color3.fromRGB(0, 255, 0)
+                                end
+                            end
+                        end
+                    end
+                end)
+                task.wait(0.05)
+            end
+        end)
+    else
+        print("[Jane Doe] ❌ Forever Hold DISABLED")
+        if jd_foreverHoldThread then
+            task.cancel(jd_foreverHoldThread)
+            jd_foreverHoldThread = nil
+        end
+        
+        pcall(function()
+            local actors = require(svc.RS.Modules.Gameplay.Actors)
+            if not actors then return end
+            
+            local janeActor = actors.CurrentActors[svc.Players.LocalPlayer]
+            if janeActor and janeActor.Config and janeActor.Config.Crystal then
+                janeActor.Config.Crystal.MinChargeTime = 0.3
+                janeActor.Config.Crystal.MaxChargeTime = 2.5
+                janeActor.Config.Crystal.ChannelTime = 0.5
+                janeActor.Config.Crystal.ChargeSpeedMult = 1.2
+                janeActor.Config.Crystal.MaxSpeed = 250
+                janeActor.Config.Crystal.MinSpeed = 60
+            end
+        end)
+    end
+end
+
+-- JANE DOE CORE FUNCTIONS
+-- ── 斧头自瞄（Forsaken 原版 Survivors → Jane Doe → Hatchet Aimbot 原样移植）──
+local function jd_isMobileDevice()
+    return jd_lp:GetAttribute("Device") == "Mobile" or (svc.Input.TouchEnabled and not svc.Input.KeyboardEnabled)
+end
+
+local function jd_getClosestKiller(maxDist)
+    local myHrp = jd_lp.Character and jd_lp.Character:FindFirstChild("HumanoidRootPart")
+    if not myHrp then return nil end
+    local bestDist, bestHrp = maxDist or math.huge, nil
+    local players = svc.WS:FindFirstChild("Players")
+    local killers = players and players:FindFirstChild("Killers")
+    if not killers then return nil end
+    for _, killer in ipairs(killers:GetChildren()) do
+        local hrp = killer:FindFirstChild("HumanoidRootPart")
+        local hum = killer:FindFirstChild("Humanoid")
+        if hrp and hum and hum.Health > 0 then
+            local d = (hrp.Position - myHrp.Position).Magnitude
+            if d < bestDist then
+                bestDist, bestHrp = d, hrp
+            end
+        end
+    end
+    return bestHrp
+end
+
+local function jd_hookJaneDoe()
+    if jd_janeDoeHooked then return end
+    local assets = svc.RS:FindFirstChild("Assets")
+    local behavior = assets and assets:FindFirstChild("Survivors") and assets.Survivors:FindFirstChild("JaneDoe") and assets.Survivors.JaneDoe:FindFirstChild("Behavior")
+    if not behavior then return end
+    local ok, mod = pcall(require, behavior)
+    if not (ok and type(mod) == "table") then return end
+    if mod.Abilities and mod.Abilities.Axe and type(mod.Abilities.Axe.Callback) == "function" then
+        local ok2, res = pcall(function()
+            return hookfunction(mod.Abilities.Axe.Callback, function(aI, ...)
+                if jd_hatchetAimEnabled then
+                    local startT = tick()
+                    local conn
+                    conn = svc.Run.RenderStepped:Connect(function()
+                        if tick() - startT > 0.8 then
+                            if conn then conn:Disconnect() end
+                            return
+                        end
+                        local myHrp = jd_lp.Character and jd_lp.Character:FindFirstChild("HumanoidRootPart")
+                        local target = jd_getClosestKiller(60)
+                        if myHrp and target then
+                            local delta = target.Position - myHrp.Position
+                            local flat = Vector3.new(delta.X, 0, delta.Z)
+                            if flat.Magnitude > 0.05 then
+                                local dir = flat.Unit
+                                myHrp.CFrame = myHrp.CFrame:Lerp(CFrame.lookAt(myHrp.Position, myHrp.Position + dir), 0.4)
+                                if jd_isMobileDevice() or (jd_aimMethod and jd_aimMethod:find("Camera")) then
+                                    local cam = svc.WS.CurrentCamera
+                                    if cam then
+                                        cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, target.Position), 0.4)
+                                    end
+                                end
+                            end
+                        end
+                    end)
+                end
+                if type(jd_axeAimHookFn) == "function" then
+                    return jd_axeAimHookFn(aI, ...)
+                end
+            end)
+        end)
+        if ok2 then jd_axeAimHookFn = res end
+    end
+    jd_janeDoeHooked = true
+end
+
+local function jd_getKillerVelocity(hrp)
+    if not hrp then return Vector3.zero end
+    
+    local now = tick()
+    local pos = hrp.Position
+    local data = jd_killerMotionData[hrp]
+    
+    if not data then
+        jd_killerMotionData[hrp] = {lastPos = pos, lastTime = now, velocity = Vector3.zero}
+        return Vector3.zero
+    end
+    
+    local dt = now - data.lastTime
+    if dt <= 0 then return data.velocity end
+    
+    local vel = (pos - data.lastPos) / dt
+    data.lastPos = pos
+    data.lastTime = now
+    data.velocity = vel
+    
+    return vel
+end
+
+local function jd_buildCamCF(myHRP, killerHRP, v0, g)
+    local ok, result = pcall(function()
+        local hum=myHRP.Parent and myHRP.Parent:FindFirstChildOfClass("Humanoid")
+        local hipH=hum and hum.HipHeight or 1.35
+        local v238=(hipH+myHRP.Size.Y/2)/2
+        local spawnPos=myHRP.CFrame.Position+Vector3.new(0,v238,0)
+        local vel=jd_getKillerVelocity(killerHRP)
+        local predicted=killerHRP.Position+vel*jd_PREDICTION
+        local target=predicted+Vector3.new(0,jd_AIM_OFFSET,0)
+        local delta=target-spawnPos
+        local flatV=Vector3.new(delta.X,0,delta.Z)
+        local dx=flatV.Magnitude; local dy=delta.Y
+        if dx<0.01 then
+            local d=dy>=0 and Vector3.new(0,1,0) or Vector3.new(0,-1,0)
+            return CFrame.new(jd_Camera.CFrame.Position,jd_Camera.CFrame.Position+d)
+        end
+        local flatDir=flatV.Unit; local v2=v0*v0
+        local disc=v2*v2-g*(g*dx*dx+2*dy*v2)
+        local theta=disc<0 and math.atan2(dy,dx) or math.atan2(v2-math.sqrt(disc),g*dx)
+        local T=math.tan(theta); local denom=3+T
+        local alpha=math.abs(denom)<0.0001 and -math.pi/2 or math.atan2(3*T-1,denom)
+        local yawCF=CFrame.new(jd_Camera.CFrame.Position,jd_Camera.CFrame.Position+flatDir)
+        return yawCF*CFrame.Angles(alpha,0,0)
+    end)
+    return ok and result or nil
+end
+
+local function jd_getLocalActor() 
+    return jd_lp.Character
+end
+
+local function jd_applyPatch(actor)
+    local ok = pcall(function()
+        if jd_patched or not actor or not jd_NetworkRF then return end
+        
+        rfDispatch:install(jd_NetworkRF)
+        
+        rfDispatch:register("jd", function(reqName, ...)
+            local hookOk, result = pcall(function()
+                if not (jd_enabled and jd_aimbotOn) then return nil end
+                local char = jd_lp.Character
+                local myHRP = char and char:FindFirstChild("HumanoidRootPart")
+                if not myHRP then return nil end
+                
+                -- Get nearest killer
+                local killerFolder = svc.WS:FindFirstChild("Players") and svc.WS.Players:FindFirstChild("Killers")
+                if not killerFolder then return nil end
+                
+                local best, bestDist = nil, math.huge
+                for _, killer in ipairs(killerFolder:GetChildren()) do
+                    local hrp = killer:FindFirstChild("HumanoidRootPart")
+                    local h = killer:FindFirstChildOfClass("Humanoid")
+                    if hrp and h and h.Health > 0 then
+                        local d = (hrp.Position - myHRP.Position).Magnitude
+                        if d < bestDist then bestDist = d; best = hrp end
+                    end
+                end
+                
+                if not best then return nil end
+                
+                if reqName == "GetMousePosition" then
+                    local vel = jd_getKillerVelocity(best)
+                    local pos = best.Position + vel * jd_PREDICTION + Vector3.new(0, jd_AIM_OFFSET, 0)
+                    return pos
+                end
+                
+                if reqName == "GetCameraCF" then
+                    local cf = jd_buildCamCF(myHRP, best, 250, 40)
+                    if cf then return cf end
+                end
+                return nil
+            end)
+            if hookOk then return result else return nil end
+        end)
+        jd_patched = true
+    end)
+    if not ok then warn("Failed to apply patch: " .. tostring(ok)) end
+end
+
+local function jd_removePatch()
+    local ok = pcall(function()
+        if not jd_patched then return end
+        rfDispatch:unregister("jd")
+        if next(rfDispatch.hooks) == nil then
+            rfDispatch:uninstall(jd_NetworkRF)
+        end
+        jd_patched = false
+    end)
+    if not ok then warn("Failed to remove patch") end
+end
+
+-- Forever Hold hook - forces 999 past input on every crystal use
+local jd_foreverHook
+task.spawn(function()
+    while not jd_RemoteEvent do task.wait(0.5) end
+
+    local crystalInputName = jd_lp.Name .. "CrystalInput"
+
+    jd_foreverHook = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+        local method = getnamecallmethod()
+        if method == "FireServer" and self == jd_RemoteEvent and jd_enabled and jd_foreverHold then
+            local args = {...}
+            if args[1] == crystalInputName then
+                -- Set the charge time to 999 seconds in the past
+                pcall(function()
+                    local actors = require(svc.RS.Modules.Gameplay.Actors)
+                    if actors then
+                        local janeActor = actors.CurrentActors[svc.Players.LocalPlayer]
+                        if janeActor and janeActor.State then
+                            janeActor.State.CrystalFullChargeTime = os.clock() - 999
+                        end
+                    end
+                end)
+            end
+        end
+        return jd_foreverHook(self, ...)
+    end))
+end)
+
+task.spawn(function()
+    local lastActor=nil
+    while not jd_unloaded do
+        task.wait(0.5)
+        local cur=jd_getLocalActor()
+        if cur~=lastActor then
+            if lastActor~=nil then 
+                jd_patched=false
+                jd_killerMotionData={} 
+            end
+            lastActor=cur
+            if cur and jd_enabled then 
+                jd_applyPatch(cur) 
+            end
+        end
+    end
+end)
+
+-- ============================================================
+-- JANE DOE UI
+-- ============================================================
+local sec_024 = tabJaneDoe:Section({ Title = "水晶自动开火", Opened = true })
+
+sec_024:Toggle({ 
+    Title = "启用 Jane Doe 自瞄", 
+    Flag = "jdEnabled", 
+    Default = false, 
+    Type = "Checkbox",
+    Callback = function(on)
+        jd_enabled = on
+        local actor = jd_getLocalActor()
+        if on and not jd_patched and actor then 
+            jd_applyPatch(actor) 
+        end
+    end
+})
+
+sec_024:Toggle({ 
+    Title = "自瞄（静默瞄准）", 
+    Flag = "jdSilentAim", 
+    Default = false, 
+    Type = "Checkbox",
+    Callback = function(on)
+        jd_aimbotOn = on
+        local actor = jd_getLocalActor()
+        if on and not jd_patched and actor then 
+            jd_applyPatch(actor) 
+        end
+    end
+})
+
+local sec_025 = tabJaneDoe:Section({ Title = "斧头自瞄", Opened = true })
+
+sec_025:Toggle({ 
+    Title = "斧头自瞄", 
+    Flag = "jdHatchetAim", 
+    Default = false, 
+    Type = "Checkbox",
+    Callback = function(on) 
+        jd_hatchetAimEnabled = on
+        if on then jd_hookJaneDoe() end
+    end
+})
+
+sec_025:Dropdown({ 
+    Title = "Jane Doe 瞄准方式", 
+    Flag = "jdAimMethod", 
+    Values = { "锁角色", "锁摄像机", "锁角色 + 锁摄像机" }, 
+    Value = LANG.jdaimZH[jd_aimMethod] or "锁角色 + 锁摄像机",
+    Callback = function(v) 
+        jd_aimMethod = LANG.jdaimEN[v] or v
+    end 
+})
+
+sec_024:Slider({ 
+    Title = "瞄准高度偏移（Y）", 
+    Flag = "jdAimOffset", 
+    Value = {Min=-5.0,Max=5.0,Default=jd_AIM_OFFSET}, 
+    Step = 0.1, 
+    Callback = function(v) jd_AIM_OFFSET = v end 
+})
+
+sec_024:Slider({ 
+    Title = "预判", 
+    Flag = "jdPrediction", 
+    Value = {Min=0.0,Max=1.0,Default=jd_PREDICTION}, 
+    Step = 0.01, 
+    Callback = function(v) jd_PREDICTION = v end 
+})
+
+local sec_026 = tabJaneDoe:Section({ Title = "控制", Opened = true })
+
+sec_026:Button({ 
+    Title = "卸载 Jane Doe", 
+    Callback = function()
+        if jd_unloaded then return end
+        jd_unloaded = true
+        jd_enabled = false
+        jd_aimbotOn = false
+        jd_hatchetAimEnabled = false
+        jd_foreverHold = false
+        if jd_foreverHoldThread then
+            task.cancel(jd_foreverHoldThread)
+            jd_foreverHoldThread = nil
+        end
+        jd_removePatch()
+        if getgenv()._jdConnection then
+            pcall(function() getgenv()._jdConnection:Disconnect() end)
+            getgenv()._jdConnection = nil
+        end
+    end
+})
+
+tabJaneDoe:Section({ Title = "系统", Opened = true }):Button({
+    Title = "完全卸载脚本",
+    Callback = function()
+        local ok, rf = pcall(function()
+            return svc.RS:WaitForChild("Modules", 2)
+                :WaitForChild("Network", 2)
+                :WaitForChild("Network", 2)
+                :WaitForChild("RemoteFunction", 2)
+        end)
+        if ok and rf then
+            rfDispatch:uninstall(rf)
+        end
+        if getgenv()._jdConnection then
+            pcall(function() getgenv()._jdConnection:Disconnect() end)
+            getgenv()._jdConnection = nil
+        end
+        tabJaneDoe:Destroy()
+    end
+})
+
 -- ============================================================
 -- 格挡 TAB —— 移植自 Forsaken 原版 Block 页签
 -- ============================================================
@@ -4770,7 +6894,7 @@ secJohnDoe:Slider({
 -- BLK 必须在 do 块外，供配置保存/恢复调用
 local BLK = { apply = {}, keys = {}, keyCbs = {}, objs = {} }
 
-local tabBlock = win:Tab({ Title = "格挡", Icon = "shield" })
+local tabBlock = win:Tab({ Title = "Guest1377", Icon = "shield" })
 
 do
 -- ── 原版顶层环境别名 ───────────────────────────────────────
@@ -5200,7 +7324,7 @@ AutoBlockTriggerSounds={
 -- ── UI 适配层：把原版 am:AddXxx 映射到本脚本控件 ─────────────
 local BLK_UI = {
     ["Block Mode"] = { "格挡模式", "blkMode" },
-    ["Auto Block Character"] = { "自动格挡角色", "blkChar" },
+    ["Auto Block Character"] = { "自动格挡使用角色", "blkChar" },
     ["Auto block"] = { "自动格挡", "blkAuto" },
     ["Auto Block Keybind"] = { "自动格挡按键", "blkAutoKey" },
     ["Visualize Auto Block Radius"] = { "显示格挡半径", "blkVisRadius" },
@@ -5212,8 +7336,8 @@ local BLK_UI = {
     ["Mobile Fake Block Button"] = { "手机端假格挡按钮", "blkMobileFake" },
     ["Speed Predict (Z-Expansion)"] = { "速度预测（Z 轴扩展）", "blkSpeedPredict" },
     ["Speed Predict Multiplier"] = { "速度预测倍率", "blkSpeedMul" },
-    ["Wall Check"] = { "穿墙检测", "blkWall" },
-    ["Vis Wall Check"] = { "穿墙检测可视化", "blkVisWall" },
+    ["Wall Check"] = { "墙体检测", "blkWall" },
+    ["Vis Wall Check"] = { "墙体检测可视化", "blkVisWall" },
     ["Facing Check"] = { "朝向检测", "blkFacing" },
     ["Vis Facing Check"] = { "朝向检测可视化", "blkVisFacing" },
     ["Anti Spin"] = { "反旋转", "blkAntiSpin" },
@@ -5234,13 +7358,13 @@ local BLK_UI = {
     ["Parry Delay (ms)"] = { "招架延迟（毫秒）", "blkParryDelay" },
     ["Charge Control"] = { "蓄力控制", "blkChargeCtl" },
     ["Charge Aim"] = { "蓄力瞄准", "blkChargeAim" },
-    ["Enable Attack Visualizer (Legit)"] = { "攻击可视化（走位提示）", "blkVis" },
+    ["Enable Attack Visualizer (Legit)"] = { "攻击轨迹可视化（Legit）", "blkVis" },
     ["Show Ping Checker"] = { "显示 Ping", "blkPing" },
 }
 
 local BLK_DESC = {
     ["Block Mode"] = "普通＝按半径自动格挡；反诱饵＝按杀手命中盒格挡",
-    ["Auto Block Character"] = "对 Guest 1337 / 007n7 触发格挡的角色",
+    ["Auto Block Character"] = "选择执行自动格挡的角色（Guest1337 / 007n7）",
     ["Auto block"] = "杀手攻击瞬间自动格挡",
     ["Visualize Auto Block Radius"] = "画出格挡半径球",
     ["Auto block Radius (studs)"] = "格挡生效距离",
@@ -5250,7 +7374,7 @@ local BLK_DESC = {
     ["Speed Predict (Z-Expansion)"] = "按杀手速度预测 Zone 扩展",
     ["Speed Predict Multiplier"] = "速度预测强度",
     ["Wall Check"] = "隔着墙不格挡",
-    ["Wall Check Visualization"] = "画出墙检结果",
+    ["Vis Wall Check"] = "画出墙体检测结果",
     ["Facing Check"] = "杀手没面向你就不格挡",
     ["Anti Spin"] = "防旋转判定被绕过",
     ["Override Default Sizes"] = "自定义命中盒尺寸",
@@ -5260,7 +7384,7 @@ local BLK_DESC = {
     ["Start Delay (Seconds)"] = "格挡动画后延迟多久开始拖拽",
     ["Auto Parry"] = "自动招架杀手攻击",
     ["Aim On Punch"] = "出拳时自动对准杀手",
-    ["Super Punch"] = "蓄力前冲拳",
+    ["Super Punch"] = "出拳时附加一段中等距离前冲",
     ["Auto Parry Studs"] = "招架触发距离",
     ["Parry Delay (ms)"] = "招架延迟",
     ["Charge Control"] = "自动蓄力控制",
@@ -5271,16 +7395,16 @@ local BLK_DESC = {
 
 local BLK_OPTS = {
     ["Block Mode"] = { ["Normal"] = "普通", ["Anti Bait"] = "反诱饵" },
-    ["Aim method"] = { ["HumanoidRoot Lock"] = "锁角色", ["HumanoidRoot Lock + Camera Lock"] = "锁角色 + 摄像机" },
+    ["Aim method"] = { ["HumanoidRoot Lock"] = "锁角色", ["HumanoidRoot Lock + Camera Lock"] = "锁角色 + 锁摄像机" },
 }
 
 local BLK_SECTIONS = {
-    ["Main Settings"] = "反诱饵保护",
-    ["Anti Bait Protection"] = "命中盒设置",
-    ["HitBox Settings"] = "命中盒拖拽",
-    ["Hitbox Dragging"] = "自动招架",
-    ["Auto Parry"] = "蓄力",
-    ["Charge"] = "其他",
+    ["Main Settings"] = "主要设置",
+    ["Anti Bait Protection"] = "反诱饵保护",
+    ["HitBox Settings"] = "命中盒设置",
+    ["Hitbox Dragging"] = "命中盒拖拽",
+    ["Auto Parry"] = "自动招架",
+    ["Charge"] = "蓄力",
 }
 
 local function blkMeta(name)
@@ -6517,7 +8641,7 @@ end
 
 local aQ=am:AddToggle{
 Name="Super Punch",
-Description="Fixed medium forward lunge during Guest punch",
+Description="Guest 出拳时固定附加一段中等距离前冲",
 Default=F.SuperPunch,
 Callback=function(aQ)
 F.SuperPunch=aQ
@@ -6716,7 +8840,7 @@ aO=f.Heartbeat:Connect(function()
 if os.clock()-aT>=1 then
 aT=os.clock()
 local aU,aV=pcall(function()return math.round(u:GetNetworkPing()*1000)end)
-aS.Text="Ping: "..(aU and aV or"0").." ms"
+aS.Text="延迟："..(aU and aV or"0").." 毫秒"
 end
 end)
 end
@@ -6745,36 +8869,6 @@ do
 end
 
 
--- ── Guest1337 开关（原 Guest 1337 页签已删除，并入本页签）──
-local secGuest = tabBlock:Section({ Title = "Guest1337", Opened = true })
-
-local g1337ViaBlk = false
-local function g1337SetBlk(v)
-    if v then
-        g1337ViaBlk = true
-        pcall(BLK.apply["blkChar"], "Guest1337")
-        pcall(BLK.apply["blkAuto"], true)
-        if win and win.Flags then
-            win.Flags.blkAuto = true
-            win.Flags.blkChar = "Guest1337"
-        end
-    elseif g1337ViaBlk then
-        g1337ViaBlk = false
-        pcall(BLK.apply["blkAuto"], false)
-        if win and win.Flags then win.Flags.blkAuto = false end
-    end
-end
-
-secGuest:Toggle({
-    Title = "Guest1337",
-    Description = "开启后使用新版自动格挡引擎（角色=Guest1337）",
-    Type = "Checkbox",
-    Flag = "g1337AutoBlock",
-    Default = false,
-    Callback = function(v) g1337SetBlk(v) end
-})
-BLK.apply["g1337AutoBlock"] = g1337SetBlk
-
 BLK.applyFlags = function(flags)
     if type(flags) ~= "table" then return end
     for flag, setter in pairs(BLK.apply) do
@@ -6794,433 +8888,210 @@ end
 
 
 -- ============================================================
--- ELLIOT AIMBOT TAB
+-- ELLIOT TAB（披萨自瞄 —— 原样移植自 Forsaken）
+-- 对应 Forsaken 原版 Survivors → Elliot 分区；只补了最小运行环境与中文界面层。
 -- ============================================================
 
 local tabElliot = win:Tab({ Title = "Elliot", Icon = "target" })
 
-local elliotEnabled = false
-local elliotConnection = nil
-local elliotAutoRotBak = nil
-local elliotAimType = "Camera + Character"
-local elliotThrowDur = 0.6
-local elliotIsThrowing = false
-local elliotThrowTS = 0
-local elliotRequireAnim = true
-local elliotShowArc = false
-local elliotArcFolder = nil
-local elliotArcParts = {}
-local elliotArcSegs = 50
-local elliotThrowForce = 80
-local elliotUpComp = 0.5
-local elliotGravity = 196.2
-local elliotHum, elliotHRP = nil, nil
-local elliotTargetMode = "Low HP"
-local elliotLastAimTime = 0
-local elliotSmoothness = 0.15
-local elliotPredDist = 5
-local elliotThrowAnimId = "rbxassetid://114155003741146"
+-- ── 状态（对应 Forsaken 的 F.Pizza*）──
+local ellPizzaAimbot = false
+local ellPizzaTargetLowestHP = false
+local ellPizzaLockMode = "HumanoidRoot Lock"
+local ellPizzaSpeed = 80
+local ellPizzaPrediction = 0
+local ellPizzaSmoothness = 0.5
 
-local function elliotSetupChar(char)
-    elliotHum = char:WaitForChild("Humanoid", 3)
-    elliotHRP = char:WaitForChild("HumanoidRootPart", 3)
-    
-    if elliotHum then
-        local animator = elliotHum:FindFirstChildOfClass("Animator")
-        if animator then
-            animator.AnimationPlayed:Connect(function(animTrack)
-                if not animTrack or not animTrack.Animation then return end
-                local animId = ""
-                pcall(function() animId = tostring(animTrack.Animation.AnimationId) end)
-                if animId:find("114155003741146") or animId:find(elliotThrowAnimId) then
-                    elliotIsThrowing = true
-                    elliotThrowTS = tick()
+-- ── 运行时变量（对应 Forsaken 的 ap / aq / ar / as / at / au）──
+local ellAimUntil = 0
+local ellAimConn = nil
+local ellBehavior = nil
+local ellTargetHRP = nil
+local ellPizzaHookFn = nil
+
+local function ellGetKillersFolder()
+    local playersFolder = svc.WS:FindFirstChild("Players")
+    return playersFolder and playersFolder:FindFirstChild("Killers")
+end
+
+-- Forsaken 原版 getPizzaTarget：50 格内最近杀手 / 血量比例最低杀手
+local function ellGetPizzaTarget(char)
+    local target
+    local best = ellPizzaTargetLowestHP and math.huge or math.huge
+    local maxDist = 50
+    local killers = ellGetKillersFolder()
+    local myHRP = char and char:FindFirstChild("HumanoidRootPart")
+    if not killers or not myHRP then return nil end
+    for _, model in ipairs(killers:GetChildren()) do
+        if model ~= char then
+            local hrp = model:FindFirstChild("HumanoidRootPart")
+            local hum = model:FindFirstChild("Humanoid")
+            if hrp and hum and hum.Health > 0 then
+                local dist = (myHRP.Position - hrp.Position).Magnitude
+                if dist <= maxDist then
+                    if ellPizzaTargetLowestHP then
+                        local ratio = hum.Health / hum.MaxHealth
+                        if ratio < best then
+                            best = ratio
+                            target = hrp
+                        end
+                    else
+                        if dist < best then
+                            best = dist
+                            target = hrp
+                        end
+                    end
                 end
-            end)
-        else
-            elliotHum.ChildAdded:Connect(function(child)
-                if child:IsA("Animator") then
-                    child.AnimationPlayed:Connect(function(animTrack)
-                        if not animTrack or not animTrack.Animation then return end
-                        local animId = ""
-                        pcall(function() animId = tostring(animTrack.Animation.AnimationId) end)
-                        if animId:find("114155003741146") or animId:find(elliotThrowAnimId) then
-                            elliotIsThrowing = true
-                            elliotThrowTS = tick()
+            end
+        end
+    end
+    return target
+end
+
+-- Forsaken 原版 ToggleElliotHook：挂 Assets.Survivors.Elliot.Behavior 的 ThrowPizza.Callback
+local function ellToggleElliotHook(on)
+    if on then
+        if not ellBehavior then
+            local ok, res = pcall(function() return require(svc.RS.Assets.Survivors.Elliot.Behavior) end)
+            if ok and res then ellBehavior = res end
+        end
+        if ellBehavior and ellBehavior.Abilities and ellBehavior.Abilities.ThrowPizza and ellBehavior.Abilities.ThrowPizza.Callback then
+            if not ellPizzaHookFn then
+                local ok2, res2 = pcall(function()
+                    return hookfunction(ellBehavior.Abilities.ThrowPizza.Callback, function(a, ...)
+                        local char = lp.Character
+                        if char then
+                            ellTargetHRP = ellGetPizzaTarget(char)
+                            if ellTargetHRP then
+                                ellAimUntil = tick() + 0.6
+                            end
+                        end
+                        if type(ellPizzaHookFn) == "function" then
+                            return ellPizzaHookFn(a, ...)
                         end
                     end)
-                end
-            end)
-        end
-    end
-end
-
-if lp.Character then elliotSetupChar(lp.Character) end
-lp.CharacterAdded:Connect(function(c) elliotSetupChar(c) end)
-
-local function elliotClearArc()
-    for _, p in ipairs(elliotArcParts) do if p and p.Parent then p:Destroy() end end
-    elliotArcParts = {}
-end
-
-local function elliotCreateArcFolder()
-    if elliotArcFolder then elliotArcFolder:Destroy() end
-    elliotArcFolder = Instance.new("Folder")
-    elliotArcFolder.Name = "ElliotArc"
-    elliotArcFolder.Parent = svc.WS
-end
-
-local function elliotArcCalc(startPos, lookVec)
-    local dir = (lookVec + Vector3.new(0, elliotUpComp, 0)).Unit
-    local iv = dir * elliotThrowForce
-    local maxT = 3
-    local pts = {}
-    local step = maxT / elliotArcSegs
-    local last = startPos
-    local rp = RaycastParams.new()
-    rp.FilterType = Enum.RaycastFilterType.Exclude
-    rp.FilterDescendantsInstances = { lp.Character, elliotArcFolder }
-    
-    for i = 0, elliotArcSegs do
-        local t = i * step
-        local pos = startPos + iv*t + Vector3.new(0, -0.5*elliotGravity*t*t, 0)
-        if i > 0 then
-            local d = pos - last
-            local dm = d.Magnitude
-            if dm > 0 then
-                local res = svc.WS:Raycast(last, d.Unit*dm, rp)
-                if res then
-                    table.insert(pts, res.Position)
-                    break
-                end
+                end)
+                if ok2 then ellPizzaHookFn = res2 end
             end
         end
-        if pos.Y < -100 then break end
-        table.insert(pts, pos)
-        last = pos
-    end
-    return pts
-end
-
-local _elliotLastArcUpdate = 0
-local function elliotUpdateArc()
-    if not elliotShowArc or not elliotHRP then
-        elliotClearArc()
-        return
-    end
-    
-    local now = tick()
-    if now - _elliotLastArcUpdate < 0.1 then return end
-    _elliotLastArcUpdate = now
-    
-    local char = lp.Character
-    local lArm = char and (char:FindFirstChild("Left Arm") or char:FindFirstChild("LeftHand") or char:FindFirstChild("LeftLowerArm"))
-    local startPos = lArm and lArm.Position or (elliotHRP.Position + Vector3.new(-1,1,0) + elliotHRP.CFrame.LookVector*2)
-    local pts = elliotArcCalc(startPos, elliotHRP.CFrame.LookVector)
-    
-    elliotClearArc()
-    if not elliotArcFolder then elliotCreateArcFolder() end
-    
-    for i, p in ipairs(pts) do
-        local part = Instance.new("Part")
-        part.Name = "ArcSeg"..i
-        part.Size = Vector3.new(0.25, 0.25, 0.25)
-        part.Position = p
-        part.Anchored = true
-        part.CanCollide = false
-        part.Material = Enum.Material.Neon
-        part.Shape = Enum.PartType.Ball
-        
-        if i == #pts and #pts > 1 then
-            part.Size = Vector3.new(0.5, 0.5, 0.5)
-            part.Color = Color3.fromRGB(255, 255, 0)
-            part.Transparency = 0
-        else
-            part.Color = Color3.fromRGB(255, 0, 0)
-            part.Transparency = 0.15
-        end
-        
-        part.Parent = elliotArcFolder
-        table.insert(elliotArcParts, part)
+    else
+        ellTargetHRP = nil
     end
 end
 
-local function elliotFindTarget()
-    local sf = svc.WS:FindFirstChild("Players")
-    if sf then sf = sf:FindFirstChild("Survivors") end
-    if not sf then sf = svc.WS:FindFirstChild("Survivors") end
-    if not sf or not elliotHRP then return nil end
-    
-    local best, bestVal = nil, math.huge
-    for _, s in ipairs(sf:GetChildren()) do
-        if s ~= lp.Character then
-            local h = s:FindFirstChildOfClass("Humanoid")
-            local r = s:FindFirstChild("HumanoidRootPart")
-            if h and r and h.Health > 0 then
-                local val = elliotTargetMode == "Closest"
-                    and (r.Position - elliotHRP.Position).Magnitude
-                    or h.Health
-                if val < bestVal then
-                    best = r
-                    bestVal = val
-                end
-            end
+-- Forsaken 原版 StartPizzaAimbot
+local function ellStartPizzaAimbot()
+    if ellAimConn then ellAimConn:Disconnect() end
+    ellAimConn = svc.Run.RenderStepped:Connect(function()
+        if tick() > ellAimUntil or not ellTargetHRP or not ellTargetHRP.Parent then
+            ellTargetHRP = nil
+            return
         end
-    end
-    return best
-end
-
-local function elliotAimAt(tgt)
-    if not tgt or not tgt.Parent then return end
-    
-    local now = tick()
-    if now - elliotLastAimTime < 0.016 then return end
-    elliotLastAimTime = now
-    
-    local vel = tgt.AssemblyLinearVelocity or Vector3.zero
-    local pos = tgt.Position
-    local predPos = pos
-    
-    if vel.Magnitude > 2 then
-        local dist = (tgt.Position - elliotHRP.Position).Magnitude
-        local predTime = math.min(dist / elliotThrowForce, 1.0)
-        predPos = tgt.Position + (vel * predTime * (elliotPredDist / 5))
-    end
-    
-    if elliotAimType == "HRP Aimbot" or elliotAimType == "Camera + Character" then
-        if elliotHRP and elliotHum then
-            if elliotAutoRotBak == nil then
-                elliotAutoRotBak = elliotHum.AutoRotate
-                elliotHum.AutoRotate = false
-            end
-            
-            elliotHRP.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
-            local direction = (predPos - elliotHRP.Position)
-            local flatDirection = Vector3.new(direction.X, 0, direction.Z)
-            
-            if flatDirection.Magnitude > 0.1 then
-                local lookAt = CFrame.lookAt(elliotHRP.Position, elliotHRP.Position + flatDirection.Unit)
-                local cur = elliotHRP.CFrame
-                local nCF = cur:Lerp(CFrame.new(cur.Position) * lookAt.Rotation, elliotSmoothness)
-                elliotHRP.CFrame = nCF
-            end
-        end
-    end
-    
-    if elliotAimType == "Camera Aimbot" or elliotAimType == "Camera + Character" then
+        local char = lp.Character
+        if not char or char.Name ~= "Elliot" then return end
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        if not hrp then return end
+        local hum = ellTargetHRP.Parent:FindFirstChild("Humanoid")
+        local vel = hum and (hum.MoveDirection * hum.WalkSpeed) or Vector3.new(0, 0, 0)
+        local dist = (hrp.Position - ellTargetHRP.Position).Magnitude
+        local travelT = dist / ellPizzaSpeed
+        local predT = travelT + ellPizzaPrediction
+        local aimPos = ellTargetHRP.Position + (vel * predT)
+        local gravity = svc.WS.Gravity or 196.2
+        local arcComp = 0.5 * gravity * (travelT ^ 2) * 0.2
+        aimPos = aimPos + Vector3.new(0, arcComp, 0)
+        local smooth = ellPizzaSmoothness
         local cam = svc.WS.CurrentCamera
-        if cam then
-            local targetCF = CFrame.lookAt(cam.CFrame.Position, predPos)
-            cam.CFrame = cam.CFrame:Lerp(targetCF, elliotSmoothness * 1.5)
-        end
-    end
-end
-
-local function elliotStartAimbot()
-    if elliotConnection then elliotConnection:Disconnect() end
-    
-    elliotConnection = svc.Run.RenderStepped:Connect(function()
-        if not elliotEnabled or not elliotHum or not elliotHRP then
-            if elliotAutoRotBak ~= nil and elliotHum then
-                elliotHum.AutoRotate = elliotAutoRotBak
-                elliotAutoRotBak = nil
+        if ellPizzaLockMode == "Camera Lock" or ellPizzaLockMode == "HumanoidRoot Lock + Camera Lock" then
+            if cam then
+                cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, aimPos), smooth)
             end
-            return
         end
-        
-        if elliotShowArc then elliotUpdateArc() end
-        
-        local shouldAim = false
-        if elliotRequireAnim then
-            shouldAim = elliotIsThrowing and (tick() - elliotThrowTS) <= elliotThrowDur
-        else
-            shouldAim = true
-        end
-        
-        if elliotIsThrowing and (tick() - elliotThrowTS) > elliotThrowDur then
-            elliotIsThrowing = false
-        end
-        
-        if not shouldAim then
-            if elliotAutoRotBak ~= nil and elliotHum then
-                elliotHum.AutoRotate = elliotAutoRotBak
-                elliotAutoRotBak = nil
-            end
-            return
-        end
-        
-        local tgt = elliotFindTarget()
-        if tgt then
-            elliotAimAt(tgt)
-        else
-            if elliotAutoRotBak ~= nil and elliotHum then
-                elliotHum.AutoRotate = elliotAutoRotBak
-                elliotAutoRotBak = nil
+        if ellPizzaLockMode == "HumanoidRoot Lock" or ellPizzaLockMode == "HumanoidRoot Lock + Camera Lock" then
+            local flat = (aimPos - hrp.Position)
+            flat = Vector3.new(flat.X, 0, flat.Z)
+            if flat.Magnitude >= 0.1 then
+                local targetCF = CFrame.lookAt(hrp.Position, hrp.Position + flat.Unit)
+                hrp.CFrame = hrp.CFrame:Lerp(targetCF, smooth)
             end
         end
     end)
 end
 
-local elliotMainTab = tabElliot:Section({ Title = "自瞄", Opened = true })
+local function ellStopPizzaAimbot()
+    if ellAimConn then
+        ellAimConn:Disconnect()
+        ellAimConn = nil
+    end
+end
 
-elliotMainTab:Toggle({
-    Title = "启用自瞄",
-    Description = "自瞄开关",
+-- ── 界面（中文标题，回调与 Forsaken 原版一一对应）──────────────
+local ellPizzaSec = tabElliot:Section({ Title = "披萨自瞄", Opened = true })
+
+ellPizzaSec:Toggle({
+    Title = "披萨自瞄",
+    Description = "投出披萨瞬间自动锁定杀手（原版 Pizza Aimbot）",
+    Flag = "ellPizzaAimbot",
     Default = false,
-    Flag = "elliotEnabled",
-    Callback = function(v)
-        elliotEnabled = v
-        if v then
-            elliotStartAimbot()
-            print("[Elliot] ✅ Aimbot enabled")
+    Type = "Checkbox",
+    Callback = function(on)
+        ellPizzaAimbot = on
+        ellToggleElliotHook(on)
+        if on then
+            ellStartPizzaAimbot()
         else
-            if elliotConnection then
-                elliotConnection:Disconnect()
-                elliotConnection = nil
-            end
-            if elliotAutoRotBak ~= nil and elliotHum then
-                elliotHum.AutoRotate = elliotAutoRotBak
-                elliotAutoRotBak = nil
-            end
-            elliotClearArc()
-            elliotIsThrowing = false
-            print("[Elliot] ❌ Aimbot disabled")
+            ellStopPizzaAimbot()
         end
     end
 })
 
-elliotMainTab:Dropdown({
-    Title = "自瞄方式",
-    Description = "选择自瞄的锁定逻辑",
-    Values = {"按角色位置", "按摄像机", "摄像机 + 角色"},
-    Value = LANG.eaimZH[elliotAimType] or "摄像机 + 角色",
-    Flag = "elliotAimType",
-    Callback = function(v)
-        local vv = LANG.eaimEN[v] or v
-        elliotAimType = vv
-        print("[Elliot] Aimbot type: " .. vv)
+ellPizzaSec:Toggle({
+    Title = "优先攻击血量最低目标",
+    Flag = "ellPizzaLowestHP",
+    Default = false,
+    Type = "Checkbox",
+    Callback = function(on)
+        ellPizzaTargetLowestHP = on
     end
 })
 
-elliotMainTab:Dropdown({
-    Title = "选目标方式",
-    Description = "目标筛选规则",
-    Values = {"血量最低", "距离最近"},
-    Value = LANG.etgtZH[elliotTargetMode] or "血量最低",
-    Flag = "elliotTargetMode",
+ellPizzaSec:Dropdown({
+    Title = "锁定方式",
+    Flag = "ellPizzaLockMode",
+    Values = { "锁角色", "锁摄像机", "锁角色 + 锁摄像机" },
+    Value = LANG.plkZH[ellPizzaLockMode] or "锁角色",
     Callback = function(v)
-        local vv = LANG.etgtEN[v] or v
-        elliotTargetMode = vv
-        print("[Elliot] Target mode: " .. vv)
+        ellPizzaLockMode = LANG.plkEN[v] or v
     end
 })
 
-elliotMainTab:Slider({
-    Title = "投掷窗口（秒）",
-    Description = "投掷动画的有效时间窗口",
+ellPizzaSec:Slider({
+    Title = "额外预判（延迟）",
+    Flag = "ellPizzaPrediction",
     Step = 0.1,
-    Value = { Min = 0.1, Max = 2, Default = 0.6 },
-    Flag = "elliotThrowDur",
+    Value = { Min = 0, Max = 2, Default = 0 },
     Callback = function(v)
-        elliotThrowDur = v
+        ellPizzaPrediction = v
     end
 })
 
-elliotMainTab:Slider({
+ellPizzaSec:Slider({
     Title = "平滑度",
-    Description = "自瞄转视角的平滑程度",
-    Step = 0.01,
-    Value = { Min = 0.05, Max = 0.5, Default = 0.15 },
-    Flag = "elliotSmoothness",
+    Flag = "ellPizzaSmoothness",
+    Step = 0.05,
+    Value = { Min = 0.1, Max = 1, Default = 0.5 },
     Callback = function(v)
-        elliotSmoothness = v
+        ellPizzaSmoothness = v
     end
 })
 
-elliotMainTab:Slider({
-    Title = "预判（studs）",
-    Description = "预判目标移动的程度",
-    Step = 1,
-    Value = { Min = 0, Max = 50, Default = 5 },
-    Flag = "elliotPredDist",
-    Callback = function(v)
-        elliotPredDist = v
-    end
-})
-
-elliotMainTab:Slider({
-    Title = "投掷力度",
-    Description = "投掷力度",
+ellPizzaSec:Slider({
+    Title = "披萨速度（计算瞄准）",
+    Flag = "ellPizzaSpeed",
     Step = 5,
-    Value = { Min = 50, Max = 150, Default = 80 },
-    Flag = "elliotThrowForce",
+    Value = { Min = 40, Max = 150, Default = 80 },
     Callback = function(v)
-        elliotThrowForce = v
-    end
-})
-
-elliotMainTab:Slider({
-    Title = "抛物线分段数",
-    Description = "抛物线可视化的分段数",
-    Step = 5,
-    Value = { Min = 20, Max = 100, Default = 50 },
-    Flag = "elliotArcSegs",
-    Callback = function(v)
-        elliotArcSegs = v
-    end
-})
-
-elliotMainTab:Toggle({
-    Title = "需要动画播放",
-    Description = "仅在投掷动画播放时瞄准",
-    Default = true,
-    Flag = "elliotRequireAnim",
-    Callback = function(v)
-        elliotRequireAnim = v
-        print("[Elliot] Animation requirement: " .. (v and "ON" or "OFF"))
-    end
-})
-
-elliotMainTab:Toggle({
-    Title = "显示轨迹线",
-    Description = "显示投掷抛物线",
-    Default = false,
-    Flag = "elliotShowArc",
-    Callback = function(v)
-        elliotShowArc = v
-        if v then
-            elliotCreateArcFolder()
-            print("[Elliot] Arc visualization enabled")
-        else
-            elliotClearArc()
-            if elliotArcFolder then
-                elliotArcFolder:Destroy()
-                elliotArcFolder = nil
-            end
-            print("[Elliot] Arc visualization disabled")
-        end
-    end
-})
-
-elliotMainTab:Button({
-    Title = "卸载 Elliot",
-    Callback = function()
-        elliotEnabled = false
-        if elliotConnection then
-            elliotConnection:Disconnect()
-            elliotConnection = nil
-        end
-        if elliotAutoRotBak ~= nil and elliotHum then
-            elliotHum.AutoRotate = elliotAutoRotBak
-            elliotAutoRotBak = nil
-        end
-        elliotClearArc()
-        if elliotArcFolder then
-            elliotArcFolder:Destroy()
-            elliotArcFolder = nil
-        end
-        elliotIsThrowing = false
-        tabElliot:Destroy()
+        ellPizzaSpeed = v
     end
 })
 
@@ -7430,7 +9301,7 @@ local function plasmaPatch()
             :WaitForChild("Network", 10)
             :WaitForChild("RemoteFunction", 10)
     end)
-    if not ok or not rf then warn("[BetrayalHub3.0] Shared RF not found"); return end
+    if not ok or not rf then warn("[BetrayalHub v3.0] Shared RF not found"); return end
     
     plasma_rf = rf
     rfDispatch:install(rf)
@@ -8504,10 +10375,56 @@ secTwoTime:Button({ Title = "卸载 TwoTime",
 end -- tabTwoTime
 
 -- ============================================================
+-- ANNOUNCEMENT TAB（更新公告）
+-- ============================================================
+do
+    local tabAnnounce = win:Tab({ Title = "公告", Icon = "megaphone" })
+    local secAnnounce = tabAnnounce:Section({ Title = "更新公告", Opened = true })
+
+    secAnnounce:Paragraph({
+        Title = "最新更新",
+        Desc = "• 投掷物轨迹 ESP 改为仅显示红色外轮廓，不再填充内部（与普通透视风格一致）\n• 原有术语与悬浮按钮保持原样，未作改动",
+    })
+end
+
+-- ============================================================
 -- INTERFACE TAB
 -- ============================================================
 
-local tabInterface = win:Tab({ Title = "界面", Icon = "scan" })
+local tabInterface = win:Tab({ Title = "界面", Icon = "palette" })
+
+-- 界面设置（原“设置→界面”主题区块，搬到“界面”页签作为分区）
+do
+    local secLook = tabInterface:Section({ Title = "界面设置", Opened = true })
+
+    local uiTheme = (ui.Themes and ui.Themes["DynamicIsland"]) and "DynamicIsland" or "Violet"
+
+    local function applyUiTheme(name)
+        if type(name) ~= "string" or name == "" then return false end
+        local ok = pcall(function() ui:SetTheme(name) end)
+        return ok
+    end
+
+    local uiThemeDisplay = {}
+    for _, _name in ipairs({ "DynamicIsland", "Violet", "Midnight", "Crimson", "Rose", "Red", "Amber", "Emerald", "Plant", "Sky", "Indigo", "MonokaiPro", "CottonCandy", "Mellowsi", "Rainbow", "Dark", "Light" }) do
+        local _zh = LANG.uiThemeZH[_name]
+        if _zh then table.insert(uiThemeDisplay, _zh) end
+    end
+
+    secLook:Dropdown({
+        Title = "主题",
+        Description = "切换整套界面配色（立即生效）",
+        Flag = "uiTheme",
+        Values = uiThemeDisplay,
+        Value = LANG.uiThemeZH[uiTheme] or "灵动岛",
+        Callback = function(v)
+            local name = LANG.uiThemeEN[v] or v
+            uiTheme = name
+            applyUiTheme(name)
+        end
+    })
+end
+
 local secUIFunctions = tabInterface:Section({ Title = "界面功能", Opened = true })
 
 secUIFunctions:Button({ Title = "关闭界面", Callback = function()
@@ -8560,9 +10477,9 @@ secConfigShare:Button({
             local ok,e = pcall(function()
                 local raw = readfile(CONFIG_PATH)
                 setclipboard("v1prw_full:"..b64Encode(raw))
-                print("[BetrayalHub3.0] Config copied!")
+                print("[BetrayalHub v3.0] Config copied!")
             end)
-            if not ok then print("[BetrayalHub3.0] Copy failed: "..tostring(e)) end
+            if not ok then print("[BetrayalHub v3.0] Copy failed: "..tostring(e)) end
         end)
     end
 })
@@ -8581,7 +10498,7 @@ secConfigShare:Button({
     Icon = "download",
     Callback = function()
         pcall(function()
-            if importStr == "" then print("[BetrayalHub3.0] Paste a config string first"); return end
+            if importStr == "" then print("[BetrayalHub v3.0] Paste a config string first"); return end
             if importStr:match("^v1prw_full:") then
                 local ok,e = pcall(function()
                     local d = b64Decode(importStr:sub(12))
@@ -8589,9 +10506,9 @@ secConfigShare:Button({
                     v1prConfig:Load()
                     applyConfigFromFlags()
                 end)
-                if ok then print("[BetrayalHub3.0] Config loaded!") else print("[BetrayalHub3.0] Load failed: "..tostring(e)) end
+                if ok then print("[BetrayalHub v3.0] Config loaded!") else print("[BetrayalHub v3.0] Load failed: "..tostring(e)) end
             else
-                print("[BetrayalHub3.0] Must start with v1prw_full:")
+                print("[BetrayalHub v3.0] Must start with v1prw_full:")
             end
         end)
     end
@@ -8600,7 +10517,7 @@ secConfigShare:Button({
 secConfigShare:Button({
     Title = "💾 保存配置",
     Icon = "save",
-    Callback = function() pcall(function() v1prConfig:Save(); print("[BetrayalHub3.0] Config saved") end) end
+    Callback = function() pcall(function() v1prConfig:Save(); print("[BetrayalHub v3.0] Config saved") end) end
 })
 
 -- ============================================================
@@ -8611,8 +10528,13 @@ function applyConfigFromFlags()
     pcall(function()
         task.wait(0.5)
         if not (win and win.Flags) then return end
-        print("[BetrayalHub3.0] Applying config flags...")
+        print("[BetrayalHub v3.0] Applying config flags...")
         
+        if win.Flags.uiTheme ~= nil then
+            local _th = type(win.Flags.uiTheme)=="table" and win.Flags.uiTheme[1] or win.Flags.uiTheme
+            local _tn = LANG.uiThemeEN[_th] or _th
+            pcall(function() ui:SetTheme(_tn) end)
+        end
         if win.Flags.spoofActive ~= nil then spoofActive=win.Flags.spoofActive; if spoofActive then spoofStart() else spoofStop() end end
         if win.Flags.chatForceEnabled ~= nil then chatForceEnabled=win.Flags.chatForceEnabled; if chatForceConn then chatForceConn:Disconnect(); chatForceConn=nil end; if chatForceEnabled then enforceChatOn(); chatForceConn=svc.Run.Heartbeat:Connect(enforceChatOn) end end
         if win.Flags.timerSide ~= nil then
@@ -8668,28 +10590,34 @@ function applyConfigFromFlags()
         if win.Flags.jdSilentAim ~= nil then jd_aimbotOn=win.Flags.jdSilentAim end
         if type(win.Flags.jdAimOffset)=="number" then jd_AIM_OFFSET=win.Flags.jdAimOffset end
         if type(win.Flags.jdPrediction)=="number" then jd_PREDICTION=win.Flags.jdPrediction end
-        if win.Flags.jdAxeEnabled ~= nil then jd_axeEnabled=win.Flags.jdAxeEnabled end
-        if type(win.Flags.jdAxeLockDur)=="number" then jd_AXE_LOCK_DURATION=win.Flags.jdAxeLockDur end
-        if win.Flags.elliotEnabled ~= nil then elliotEnabled=win.Flags.elliotEnabled; if elliotEnabled then elliotStartAimbot() end end
-        if win.Flags.elliotRequireAnim ~= nil then elliotRequireAnim=win.Flags.elliotRequireAnim end
-        if win.Flags.elliotShowArc ~= nil then elliotShowArc=win.Flags.elliotShowArc end
-        if type(win.Flags.elliotThrowDur)=="number" then elliotThrowDur=win.Flags.elliotThrowDur end
-        if type(win.Flags.elliotSmoothness)=="number" then elliotSmoothness=win.Flags.elliotSmoothness end
-        if type(win.Flags.elliotPredDist)=="number" then elliotPredDist=win.Flags.elliotPredDist end
-        if type(win.Flags.elliotThrowForce)=="number" then elliotThrowForce=win.Flags.elliotThrowForce end
+        if win.Flags.jdHatchetAim ~= nil then jd_hatchetAimEnabled=win.Flags.jdHatchetAim; if jd_hatchetAimEnabled then jd_hookJaneDoe() end end
+        if win.Flags.jdAimMethod ~= nil then
+            local _jm = type(win.Flags.jdAimMethod)=="table" and win.Flags.jdAimMethod[1] or win.Flags.jdAimMethod
+            jd_aimMethod = LANG.jdaimEN[_jm] or _jm
+        end
+        if win.Flags.ellPizzaAimbot ~= nil then ellPizzaAimbot=win.Flags.ellPizzaAimbot; ellToggleElliotHook(ellPizzaAimbot); if ellPizzaAimbot then ellStartPizzaAimbot() else ellStopPizzaAimbot() end end
+        if win.Flags.ellPizzaLowestHP ~= nil then ellPizzaTargetLowestHP=win.Flags.ellPizzaLowestHP end
+        if win.Flags.ellPizzaLockMode ~= nil then
+            local _pm = type(win.Flags.ellPizzaLockMode)=="table" and win.Flags.ellPizzaLockMode[1] or win.Flags.ellPizzaLockMode
+            ellPizzaLockMode = LANG.plkEN[_pm] or _pm
+        end
+        if type(win.Flags.ellPizzaPrediction)=="number" then ellPizzaPrediction=win.Flags.ellPizzaPrediction end
+        if type(win.Flags.ellPizzaSmoothness)=="number" then ellPizzaSmoothness=win.Flags.ellPizzaSmoothness end
+        if type(win.Flags.ellPizzaSpeed)=="number" then ellPizzaSpeed=win.Flags.ellPizzaSpeed end
         if CHANCE.applyFlags then CHANCE.applyFlags(win.Flags) end
         if win.Flags.plasmaEnabled ~= nil then plasma_enabled=win.Flags.plasmaEnabled end
         if type(win.Flags.plasmaPrediction)=="number" then plasma_prediction=win.Flags.plasmaPrediction end
         if type(win.Flags.plasmaAimOffset)=="number" then plasma_aimOffset=win.Flags.plasmaAimOffset end
         if STATUS.applyFlags then STATUS.applyFlags(win.Flags) end
         if DODGE.applyFlags then DODGE.applyFlags(win.Flags) end
+        if _G.BH_KILLERPORT and _G.BH_KILLERPORT.applyFlags then _G.BH_KILLERPORT.applyFlags(win.Flags) end
         if NIGHT.applyFlags then NIGHT.applyFlags(win.Flags) end
         if BLK.applyFlags then BLK.applyFlags(win.Flags) end
         if PROJ.applyFlags then PROJ.applyFlags(win.Flags) end
         if VEER.applyFlags then VEER.applyFlags(win.Flags) end
         if TT.applyFlags then TT.applyFlags(win.Flags) end
         
-        print("[BetrayalHub3.0] All features restored from config!")
+        print("[BetrayalHub v3.0] All features restored from config!")
     end)
 end
 
@@ -8702,20 +10630,40 @@ task.spawn(function()
         task.wait(1.5)
         pcall(function() v1prConfig:Load() end)
         task.defer(function()
-            print("[BetrayalHub3.0] Syncing flags...")
-            if win and win.Flags then applyConfigFromFlags() else print("[BetrayalHub3.0] win.Flags not yet available") end
+            print("[BetrayalHub v3.0] Syncing flags...")
+            if win and win.Flags then applyConfigFromFlags() else print("[BetrayalHub v3.0] win.Flags not yet available") end
         end)
     end)
 end)
 
-print("[BetrayalHub3.0] Loaded successfully")
+-- 页签排序：公告第一、界面第二，其余保持原创建顺序
+pcall(function()
+    local tm = win and win.TabModule
+    local tabs = tm and tm.Tabs
+    if not tabs then return end
+    for _, t in pairs(tabs) do
+        pcall(function()
+            local btn = t and t.UIElements and t.UIElements.Main
+            if not btn then return end
+            if t.Title == "公告" then
+                btn.LayoutOrder = -2
+            elseif t.Title == "界面" then
+                btn.LayoutOrder = -1
+            else
+                btn.LayoutOrder = 0
+            end
+        end)
+    end
+end)
+
+print("[BetrayalHub v3.0] Loaded successfully")
 
 end) -- End of main pcall
 
 -- Error handling
 if not success then
     local errMsg = tostring(err)
-    warn("BetrayalHub3.0 failed to load: " .. errMsg)
-    print("BetrayalHub3.0 encountered an error: " .. errMsg)
+    warn("BetrayalHub v3.0 failed to load: " .. errMsg)
+    print("BetrayalHub v3.0 encountered an error: " .. errMsg)
     flashError(errMsg)
 end
