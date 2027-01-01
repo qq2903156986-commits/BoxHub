@@ -639,9 +639,13 @@ pcall(function()
                 sg.Enabled = true
                 scheduleIdle()
             end)
+            pcall(function() v1prConfig:Save() end)
         end)
         win:OnDestroy(function()
             pcall(function()
+                pcall(function() v1prConfig:Save() end)
+                if _G.BH_KILLERPORT_CLEANUP then pcall(_G.BH_KILLERPORT_CLEANUP) end
+                if _G.BH_NIGHT_CLEANUP then pcall(_G.BH_NIGHT_CLEANUP) end
                 for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
                 if sg then sg:Destroy() end
             end)
@@ -2121,6 +2125,7 @@ secStatus:Toggle({ Title = "关闭视觉特效", Type = "Checkbox", Flag = "stat
     Callback = function(v) statusSet("Visual", v) end })
 
 -- ── 关闭 Stalker 夜幕（原版 Forsaken: Anti Nightfall 原样移植）──
+if _G.BH_NIGHT_CLEANUP then pcall(_G.BH_NIGHT_CLEANUP) end
 local NIGHT = { Enabled = false }
 
 do
@@ -2331,8 +2336,10 @@ do
     local lastFx = 0
     local lastLightSave = 0
     local overlays = {}
-    svc.Run.RenderStepped:Connect(function()
-        if not lp.Character then return end
+    local nightAlive = true
+    local nightConn
+    nightConn = svc.Run.RenderStepped:Connect(function()
+        if not nightAlive then return end
         local frameNow = os.clock()
         if frameNow >= lastLightSave then
             lastLightSave = frameNow + 0.5
@@ -2363,6 +2370,16 @@ do
         lastFx = now + 0.1
         pcall(applyNightfallFx)
     end)
+    _G.BH_NIGHT_CLEANUP = function()
+        nightAlive = false
+        NIGHT.Enabled = false
+        if nightConn then
+            pcall(function() nightConn:Disconnect() end)
+            nightConn = nil
+        end
+        pcall(stopNightfallFx)
+        _G.BH_NIGHT_CLEANUP = nil
+    end
 end
 
 STATUS.applyFlags = function(F)
@@ -4838,8 +4855,11 @@ secJohnDoe:Slider({
 -- 杀手页签：1x1x1x1 / Noli / Nosferatu（原版 Forsaken 原样移植）
 -- ============================================================
 do
+    if _G.BH_KILLERPORT_CLEANUP then pcall(_G.BH_KILLERPORT_CLEANUP); _G.BH_KILLERPORT_CLEANUP = nil end
     local KP = {}
     _G.BH_KILLERPORT = KP
+    local killerCleanups = {}
+    local function addKillerCleanup(fn) killerCleanups[#killerCleanups + 1] = fn end
 
     local b = svc.WS
     local c = svc.Players
@@ -5199,7 +5219,7 @@ do
         KP.set1x4MassLead = function(v) aq.Settings.MassLeadTime = tonumber(v) or 0.5 end
         KP.set1x4EntLead = function(v) aq.Settings.EntLeadTime = tonumber(v) or 0.3 end
 
-        local sec = tabKiller:Section({ Title = "1x1x1x1", Opened = false })
+        local sec = tabKiller:Section({ Title = "1x1x1x1", Opened = true })
 
         sec:Toggle({
             Title = "启用 1x4 自瞄", Description = "自动瞄准并预判群体感染 / 纠缠目标",
@@ -5784,7 +5804,7 @@ do
         end
         KP.setNoliAutoDetonate = function(on) pcall(setAutoDetonate, on) end
 
-        local sec = tabKiller:Section({ Title = "Noli", Opened = false })
+        local sec = tabKiller:Section({ Title = "Noli", Opened = true })
 
         sec:Toggle({
             Title = "Noli 冲刺控制", Description = "冲刺时沿镜头方向控制移动",
@@ -6195,7 +6215,7 @@ do
             ax2 = true
         end
 
-        local sec = tabKiller:Section({ Title = "Nosferatu", Opened = false })
+        local sec = tabKiller:Section({ Title = "Nosferatu", Opened = true })
 
         KP.setNosAutoHook = function(on)
             KCFG.ANosferatuHook = on and true or false
@@ -6305,6 +6325,696 @@ do
         })
     end
 
+    -- ── Stalker 分区 ──────────────────────────────────────────
+    local stalkerActorsCache
+    local function stalkerActors()
+        if stalkerActorsCache == nil then
+            local ok, mod = pcall(function()
+                return require(d.Modules.Gameplay.Actors)
+            end)
+            stalkerActorsCache = (ok and type(mod) == "table") and mod or false
+        end
+        return stalkerActorsCache or nil
+    end
+
+    do
+        local SCFG = {
+            TelekinesisAim = false,
+            SmartSummon = false,
+            AutoMutilation = false,
+        }
+
+        local function stalkerActor(wantLocal)
+            local actors = stalkerActors()
+            local current = actors and actors.CurrentActors
+            if type(current) ~= "table" then return nil end
+            for _, actor in pairs(current) do
+                if type(actor) == "table" and actor.ActorName then
+                    local found = tostring(actor.ActorName):find("Stalker", 1, true)
+                    if (found ~= nil) == wantLocal then return actor end
+                end
+            end
+            return nil
+        end
+
+        local stalkerCfgCache
+        local function stalkerConfig()
+            if stalkerCfgCache == false then return nil end
+            if type(stalkerCfgCache) == "table" then return stalkerCfgCache end
+            local ok, module = pcall(function()
+                return d.Assets.Killers.Stalker.Config
+            end)
+            if not ok or not module then stalkerCfgCache = false; return nil end
+            local ok2, cfg = pcall(require, module)
+            if not ok2 or type(cfg) ~= "table" then stalkerCfgCache = false; return nil end
+            stalkerCfgCache = cfg
+            return cfg
+        end
+
+        local function rootOf(inst)
+            if typeof(inst) ~= "Instance" then return nil end
+            if inst:IsA("BasePart") then return inst end
+            if inst:IsA("Model") then
+                return inst:FindFirstChild("HumanoidRootPart") or inst.PrimaryPart
+            end
+            return nil
+        end
+
+        local function stalkerHoldingBoulder(actor)
+            local state = actor and actor.State
+            if type(state) ~= "table" then return false end
+            local heldId = tonumber(state.HeldBoulderId)
+            if heldId and heldId ~= 0 then return true end
+            if type(state.Boulders) == "table" and next(state.Boulders) ~= nil then return true end
+            return false
+        end
+
+        local stalkerVelocityCache = setmetatable({}, { __mode = "k" })
+        local function velocityFor(model, root)
+            local now = os.clock()
+            local vel = root.AssemblyLinearVelocity
+            if vel.Magnitude > 120 then vel = Vector3.zero end
+            local rec = stalkerVelocityCache[model]
+            if not rec or rec.Root ~= root or now - rec.Time > 0.5 then
+                rec = { Root = root, Time = now, Velocity = vel }
+                stalkerVelocityCache[model] = rec
+            else
+                local dt = math.max(0, now - rec.Time)
+                rec.Velocity = rec.Velocity:Lerp(vel, 1 - math.exp(-14 * dt))
+                rec.Time = now
+            end
+            return rec.Velocity
+        end
+
+        local function stalkerThrowPoint(target)
+            local targetRoot = rootOf(target)
+            if not targetRoot then return nil end
+            local cfg = stalkerConfig()
+            local tele = cfg and cfg.Telekinesis
+            if type(tele) ~= "table" then return nil end
+            local throwSpeed = math.max(tonumber(tele.ThrowSpeed) or 175, 1)
+            local throwAccel = math.max(tonumber(tele.ThrowAcceleration) or 0, 0)
+            local startSpeed = math.max(tonumber(tele.ThrowStartSpeed) or 0, 0)
+            local floatHeight = tonumber(tele.FloatHeight) or 8
+            local myChar = u.Character
+            local myRoot = myChar and (myChar.PrimaryPart or myChar:FindFirstChild("HumanoidRootPart"))
+            if not myRoot then return nil end
+            local start = myRoot.Position + Vector3.new(0, floatHeight, 0)
+            local dist = (targetRoot.Position - start).Magnitude
+            local travelTime
+            if throwAccel > 0 then
+                local maxAccelTime = math.max(0, (throwSpeed - startSpeed) / throwAccel)
+                local accelDist = startSpeed * maxAccelTime + 0.5 * throwAccel * maxAccelTime * maxAccelTime
+                if dist <= accelDist then
+                    travelTime = (-startSpeed + math.sqrt(startSpeed * startSpeed + 2 * throwAccel * dist)) / throwAccel
+                else
+                    travelTime = maxAccelTime + (dist - accelDist) / throwSpeed
+                end
+            else
+                travelTime = dist / throwSpeed
+            end
+            travelTime = math.clamp(travelTime, 0, 1.3)
+            return targetRoot.Position + velocityFor(target, targetRoot) * travelTime
+        end
+
+        local function stalkerAiming()
+            return SCFG.TelekinesisAim
+        end
+
+        local function stalkerAimPoint(pos)
+            local function why(msg)
+                pcall(function() u:SetAttribute("StalkerAimWhy", msg) end)
+                return nil
+            end
+            if not stalkerAiming() then return why("aim off") end
+            local actor = stalkerActor(true)
+            if not actor then return why("no stalker actor") end
+            if actor.Player ~= u then return why("not local stalker") end
+            if not stalkerHoldingBoulder(actor) then return why("not holding boulder") end
+            local folder = getSurvivors()
+            if not folder then
+                local playersFolder = b:FindFirstChild("Players")
+                folder = playersFolder and playersFolder:FindFirstChild("Survivors")
+            end
+            if not folder then return nil end
+            local myRoot = u.Character and (u.Character.PrimaryPart or u.Character:FindFirstChild("HumanoidRootPart"))
+            local origin = (typeof(pos) == "Vector3" and pos) or (myRoot and myRoot.Position)
+            if not origin then return nil end
+            local bestDist = math.huge
+            local bestModel
+            for _, model in ipairs(folder:GetChildren()) do
+                local targetRoot = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+                local targetHum = model:FindFirstChildOfClass("Humanoid")
+                if targetRoot and targetRoot:IsA("BasePart") and targetHum and targetHum.Health > 0 then
+                    local dist = (targetRoot.Position - origin).Magnitude
+                    if dist < bestDist and dist <= 320 then
+                        bestModel, bestDist = model, dist
+                    end
+                end
+            end
+            if not bestModel then return why("no survivor") end
+            local aim = stalkerThrowPoint(bestModel)
+            if not aim then
+                local targetRoot = rootOf(bestModel)
+                aim = targetRoot and targetRoot.Position
+            end
+            if not aim then return nil end
+            if typeof(pos) == "Vector3" then
+                local cfg = stalkerConfig()
+                local tele = cfg and cfg.Telekinesis
+                local range = (tele and tonumber(tele.ThrowRange)) or 150
+                local delta = aim - pos
+                if delta.Magnitude > range - 1 then
+                    aim = pos + delta.Unit * (range - 1)
+                end
+            end
+            return aim
+        end
+
+        local function stalkerSummonPoint()
+            if not SCFG.SmartSummon then return nil end
+            local actor = stalkerActor(true)
+            if not actor or actor.Player ~= u then return nil end
+            if stalkerHoldingBoulder(actor) then return nil end
+            local myRoot = u.Character and (u.Character.PrimaryPart or u.Character:FindFirstChild("HumanoidRootPart"))
+            if not myRoot then return nil end
+            local cfg = stalkerConfig()
+            local tele = cfg and cfg.Telekinesis
+            local maxRange = (tele and tonumber(tele.SummonRange)) or 60
+            local folder = getSurvivors()
+            if not folder then
+                local playersFolder = b:FindFirstChild("Players")
+                folder = playersFolder and playersFolder:FindFirstChild("Survivors")
+            end
+            if not folder then return nil end
+
+            local origin = myRoot.Position
+            local bestDist = math.huge
+            local targetRoot
+            for _, model in ipairs(folder:GetChildren()) do
+                local root = rootOf(model)
+                local hum = model:FindFirstChildOfClass("Humanoid")
+                if root and hum and hum.Health > 0 then
+                    local dist = (root.Position - origin).Magnitude
+                    if dist <= maxRange and dist < bestDist then
+                        targetRoot, bestDist = root, dist
+                    end
+                end
+            end
+            if not targetRoot then return nil end
+
+            local vel = targetRoot.AssemblyLinearVelocity
+            local point = targetRoot.Position + Vector3.new(vel.X, 0, vel.Z) * 0.3
+            local limit = math.max(maxRange - 2, 10)
+            local flat = Vector3.new(point.X - origin.X, 0, point.Z - origin.Z)
+            if flat.Magnitude > limit then
+                local clamped = flat.Unit * limit
+                point = Vector3.new(origin.X + clamped.X, point.Y, origin.Z + clamped.Z)
+            end
+
+            local rayParams = RaycastParams.new()
+            rayParams.FilterType = Enum.RaycastFilterType.Exclude
+            rayParams.IgnoreWater = true
+            rayParams.RespectCanCollide = true
+            local playersFolder = b:FindFirstChild("Players")
+            rayParams.FilterDescendantsInstances = playersFolder and { playersFolder } or {}
+
+            local function floorAt(pos)
+                local hit = b:Raycast(pos + Vector3.new(0, 6, 0), Vector3.new(0, -24, 0), rayParams)
+                if not hit or hit.Normal.Y < 0.85 then return nil end
+                local ground = hit.Position
+                if Vector3.new(ground.X - origin.X, 0, ground.Z - origin.Z).Magnitude > limit then return nil end
+                return ground
+            end
+
+            local ground = floorAt(point)
+            if ground then return ground end
+            local back = Vector3.new(origin.X - point.X, 0, origin.Z - point.Z)
+            if back.Magnitude > 0.1 then
+                local dir = back.Unit
+                local side = Vector3.new(-dir.Z, 0, dir.X)
+                for _, offset in ipairs({ dir * 5, side * 5, -side * 5, dir * 10, -dir * 5 }) do
+                    ground = floorAt(point + offset)
+                    if ground then return ground end
+                end
+            end
+            return nil
+        end
+
+        local stalkerNetPre, stalkerNetOrig
+        local stalkerHookInstalled = false
+        local function ensureStalkerNetHook()
+            if stalkerHookInstalled then return end
+            if type(hookfunction) ~= "function" then return end
+            local net = getNetworkLibrary()
+            if type(net) ~= "table" or type(net.FireServerConnection) ~= "function" then return end
+            stalkerNetPre = net.FireServerConnection
+            local hookedNet = hookfunction(stalkerNetPre, function(self, eventName, eventType, ...)
+                if eventName == "UseActorAbility" and eventType == "REMOTE_EVENT" then
+                    local args = table.pack(...)
+                    local abilityName = args[1]
+                    if abilityName == "Telekinesis" and typeof(args[2]) == "Vector3" then
+                        local okSummon, summonPoint = pcall(stalkerSummonPoint)
+                        if okSummon and summonPoint then
+                            args[2] = summonPoint
+                            if type(stalkerNetOrig) == "function" then
+                                return stalkerNetOrig(self, eventName, eventType, table.unpack(args, 1, args.n))
+                            end
+                        end
+                        local okAim, aimPoint = pcall(stalkerAimPoint, args[2])
+                        if okAim and aimPoint then
+                            pcall(function()
+                                u:SetAttribute("StalkerAimPoint", tostring(aimPoint))
+                                u:SetAttribute("StalkerAimSent", (tonumber(u:GetAttribute("StalkerAimSent")) or 0) + 1)
+                            end)
+                            args[2] = aimPoint
+                            if type(stalkerNetOrig) == "function" then
+                                return stalkerNetOrig(self, eventName, eventType, table.unpack(args, 1, args.n))
+                            end
+                        end
+                    end
+                end
+                if type(stalkerNetOrig) == "function" then
+                    return stalkerNetOrig(self, eventName, eventType, ...)
+                end
+            end)
+            stalkerNetOrig = hookedNet
+            stalkerHookInstalled = true
+        end
+
+        local mutState = { Until = 0, Root = nil, LockUntil = 0, Humanoid = nil, AutoRotate = nil }
+        local function mutilationRestore()
+            if mutState.Humanoid and mutState.AutoRotate ~= nil then
+                pcall(function() mutState.Humanoid.AutoRotate = mutState.AutoRotate end)
+            end
+            mutState.Humanoid, mutState.AutoRotate = nil, nil
+        end
+
+        local function mutilationReady(actor, now)
+            if not actor or actor.IsDestroyed or now < mutState.Until then return false end
+            local rig = actor.Rig
+            if not rig or not rig.Parent or rig:GetAttribute("Stunned") then return false end
+            local state = actor.State
+            if type(state) == "table" then
+                if state.Wall ~= nil or (tonumber(state.WallId) or 0) > 0 then return false end
+                if type(state.Boulders) == "table" and next(state.Boulders) ~= nil then return false end
+            end
+            local cooldown = actor.Cooldowns and actor.Cooldowns.Mutilation
+            if type(cooldown) == "number" and cooldown > 0 then return false end
+            if type(cooldown) == "table" and next(cooldown) ~= nil then return false end
+            return true
+        end
+
+        local function mutilationTarget(originPos)
+            local folder = getSurvivors()
+            if not folder then
+                local playersFolder = b:FindFirstChild("Players")
+                folder = playersFolder and playersFolder:FindFirstChild("Survivors")
+            end
+            if not folder then return nil end
+            local bestRoot, bestDist = nil, 9.5
+            for _, model in ipairs(folder:GetChildren()) do
+                local root = model:FindFirstChild("HumanoidRootPart")
+                local hum = model:FindFirstChildOfClass("Humanoid")
+                if root and hum and hum.Health > 0 and math.abs(root.Position.Y - originPos.Y) <= 5.5 then
+                    local flat = Vector3.new(root.Position.X - originPos.X, 0, root.Position.Z - originPos.Z)
+                    if flat.Magnitude > 0.5 and flat.Magnitude < bestDist then
+                        bestRoot, bestDist = root, flat.Magnitude
+                    end
+                end
+            end
+            return bestRoot
+        end
+
+        local function mutilationFace(rootPart, hum, targetRoot)
+            local dir = Vector3.new(targetRoot.Position.X - rootPart.Position.X, 0, targetRoot.Position.Z - rootPart.Position.Z)
+            if dir.Magnitude < 0.05 then return end
+            if mutState.Humanoid ~= hum then
+                mutilationRestore()
+                mutState.Humanoid, mutState.AutoRotate = hum, hum.AutoRotate
+                pcall(function() hum.AutoRotate = false end)
+            end
+            pcall(function()
+                rootPart.CFrame = rootPart.CFrame:Lerp(CFrame.lookAt(rootPart.Position, rootPart.Position + dir.Unit), 0.65)
+            end)
+        end
+
+        local mutilationConn
+        local lastMutilation = 0
+        mutilationConn = f.RenderStepped:Connect(function()
+            if not SCFG.AutoMutilation then
+                if mutState.Humanoid then mutilationRestore() end
+                return
+            end
+            local actor = stalkerActor(true)
+            local rig = (actor and actor.Rig) or u.Character
+            local rootPart = rig and (rig.PrimaryPart or rig:FindFirstChild("HumanoidRootPart"))
+            local hum = rig and rig:FindFirstChildOfClass("Humanoid")
+            if not rootPart or not hum or hum.Health <= 0 then
+                mutState.Root = nil
+                mutilationRestore()
+                return
+            end
+            local now = os.clock()
+            if mutState.Root and now < mutState.LockUntil then
+                if mutState.Root.Parent then mutilationFace(rootPart, hum, mutState.Root) end
+                return
+            end
+            if mutState.Root then
+                mutState.Root = nil
+                mutilationRestore()
+            end
+            if (now - lastMutilation) < 0.8 or not mutilationReady(actor, now) then return end
+            local targetRoot = mutilationTarget(rootPart.Position)
+            if not targetRoot then return end
+            lastMutilation = now
+            mutState.Root, mutState.LockUntil = targetRoot, now + 0.72
+            local cfg = stalkerConfig()
+            mutState.Until = now + (tonumber(cfg and cfg.MutilationCooldown) or 15) - 0.15
+            mutilationFace(rootPart, hum, targetRoot)
+            local net = getNetworkLibrary()
+            if net and type(net.FireServerConnection) == "function" then
+                pcall(function()
+                    net:FireServerConnection("UseActorAbility", "REMOTE_EVENT", "Mutilation", nil)
+                end)
+            end
+        end)
+
+        KP.setStalkerTeleAim = function(on)
+            SCFG.TelekinesisAim = on and true or false
+            if SCFG.TelekinesisAim then pcall(ensureStalkerNetHook) end
+        end
+        KP.setStalkerSmartSummon = function(on)
+            SCFG.SmartSummon = on and true or false
+            if SCFG.SmartSummon then pcall(ensureStalkerNetHook) end
+        end
+        KP.setStalkerAutoMutilation = function(on)
+            SCFG.AutoMutilation = on and true or false
+        end
+
+        local sec = tabKiller:Section({ Title = "Stalker", Opened = true })
+        sec:Toggle({
+            Title = "念力瞄准", Description = "巨石飞向最近的幸存者",
+            Type = "Checkbox", Flag = "stalkerTeleAim", Default = false,
+            Callback = function(on) KP.setStalkerTeleAim(on) end
+        })
+        sec:Toggle({
+            Title = "智能巨石召唤", Description = "将巨石召唤到最近的幸存者身旁",
+            Type = "Checkbox", Flag = "stalkerSmartSummon", Default = false,
+            Callback = function(on) KP.setStalkerSmartSummon(on) end
+        })
+        sec:Toggle({
+            Title = "自动肢解", Description = "幸存者靠近时自动施放肢解",
+            Type = "Checkbox", Flag = "stalkerAutoMutilation", Default = false,
+            Callback = function(on) KP.setStalkerAutoMutilation(on) end
+        })
+
+        addKillerCleanup(function()
+            if mutilationConn then
+                pcall(function() mutilationConn:Disconnect() end)
+                mutilationConn = nil
+            end
+            pcall(mutilationRestore)
+            if stalkerNetPre and stalkerNetOrig then
+                pcall(function() hookfunction(stalkerNetPre, stalkerNetOrig) end)
+            end
+            stalkerNetPre, stalkerNetOrig = nil, nil
+            pcall(function()
+                for _, attr in ipairs({ "StalkerNet", "StalkerAimPoint", "StalkerAimSent", "StalkerAimWhy" }) do
+                    u:SetAttribute(attr, nil)
+                end
+            end)
+        end)
+    end
+
+    -- ── C00lKidd 分区 ─────────────────────────────────────────
+    do
+        local WCFG = {
+            Enabled = false, MaxRange = 120, Smoothness = 0.85,
+            Speed = 90, Windup = 0.5, Duration = 1.34, Recasts = 2, RecastWindup = 0.05,
+        }
+        local WST = {
+            Root = nil, Hum = nil, Target = nil, TargetRoot = nil, TargetHum = nil,
+            Deadline = 0, Conn = nil, Vel = Vector3.zero, LastDir = nil,
+        }
+        local WRay = RaycastParams.new()
+        WRay.FilterType = Enum.RaycastFilterType.Exclude
+        WRay.IgnoreWater = true
+        WRay.RespectCanCollide = true
+
+        local function wsoIsCoolkid(character)
+            character = character or u.Character
+            if not (character and character.Parent and character.Parent.Name == "Killers") then return false end
+            local name = tostring(character:GetAttribute("CharacterName")
+                or character:GetAttribute("ActorDisplayName") or character.Name)
+            return name:gsub("^[!#]", ""):lower():gsub("0", "o"):find("coolkid", 1, true) ~= nil
+        end
+
+        local function wsoUpdateFilter(character)
+            local filter = {}
+            local playersFolder = b:FindFirstChild("Players")
+            if playersFolder then filter[#filter + 1] = playersFolder end
+            if character then filter[#filter + 1] = character end
+            local cam = svc.WS.CurrentCamera
+            if cam then filter[#filter + 1] = cam end
+            WRay.FilterDescendantsInstances = filter
+        end
+
+        local function wsoStop()
+            if WST.Conn then
+                pcall(function() WST.Conn:Disconnect() end)
+                WST.Conn = nil
+            end
+            if WST.Hum and WST.Hum.Parent then
+                pcall(function() WST.Hum.AutoRotate = true end)
+            end
+            WST.Root, WST.Hum = nil, nil
+            WST.Target, WST.TargetRoot, WST.TargetHum = nil, nil, nil
+            WST.Deadline = 0
+            WST.Vel, WST.LastDir = Vector3.zero, nil
+        end
+
+        local function wsoPickTarget(character, rootPart)
+            local playersFolder = b:FindFirstChild("Players")
+            local survivors = playersFolder and playersFolder:FindFirstChild("Survivors")
+            if not survivors then return nil end
+            wsoUpdateFilter(character)
+            local forward = rootPart.CFrame.LookVector
+            forward = Vector3.new(forward.X, 0, forward.Z)
+            forward = forward.Magnitude > 0.05 and forward.Unit or Vector3.new(0, 0, -1)
+            local bestModel, bestRoot, bestHum
+            local bestScore = math.huge
+            for _, model in ipairs(survivors:GetChildren()) do
+                local targetRoot = model:FindFirstChild("HumanoidRootPart")
+                local targetHum = model:FindFirstChildOfClass("Humanoid")
+                if targetRoot and targetHum and targetHum.Health > 0 and not model:GetAttribute("Undetectable") then
+                    local delta = targetRoot.Position - rootPart.Position
+                    local dist = delta.Magnitude
+                    if dist <= WCFG.MaxRange then
+                        local flat = Vector3.new(delta.X, 0, delta.Z)
+                        local dot = flat.Magnitude > 0.05 and forward:Dot(flat.Unit) or 1
+                        local hit = b:Raycast(rootPart.Position + Vector3.new(0, 1.2, 0), delta, WRay)
+                        local score = dist * (1 - 0.35 * dot) + (hit and 500 or 0)
+                        if score < bestScore then
+                            bestModel, bestRoot, bestHum, bestScore = model, targetRoot, targetHum, score
+                        end
+                    end
+                end
+            end
+            return bestModel, bestRoot, bestHum
+        end
+
+        local function wsoAimPosition(rootPart, targetRoot, targetHum, dt)
+            local targetPos = targetRoot.Position
+            local vel = targetRoot.AssemblyLinearVelocity
+            vel = Vector3.new(vel.X, 0, vel.Z)
+            if vel.Magnitude < 1.8 and targetHum.MoveDirection.Magnitude < 0.08 then
+                WST.Vel, WST.LastDir = Vector3.zero, nil
+                return targetPos
+            end
+            if vel.Magnitude > 85 then vel = vel.Unit * 85 end
+            local alpha = 1 - math.exp(-16 * math.clamp(dt or 0.016, 0.004, 0.05))
+            WST.Vel = WST.Vel:Lerp(vel, alpha)
+            local turnPenalty = 1
+            if WST.Vel.Magnitude > 1.5 then
+                local dir = WST.Vel.Unit
+                if WST.LastDir and dir:Dot(WST.LastDir) < 0.65 then
+                    turnPenalty = math.clamp((dir:Dot(WST.LastDir) + 1) * 0.45, 0.2, 0.85)
+                end
+                WST.LastDir = dir
+            end
+            local dist = (targetPos - rootPart.Position).Magnitude
+            local lead = math.clamp(
+                dist / math.max(WCFG.Speed, 40) * turnPenalty * math.clamp((dist - 3) / 10, 0, 1),
+                0, 0.75
+            )
+            return targetPos + WST.Vel * lead
+        end
+
+        local function wsoDigits(id)
+            return string.match(tostring(id or ""), "%d+")
+        end
+
+        local WAnim = { Start = { ["98456918873918"] = true }, Loop = { ["106776364623742"] = true }, Stop = {} }
+        local WArmed = { Conn = nil, Character = nil }
+
+        local function wsoConfig()
+            local actors = stalkerActors()
+            local current = actors and actors.CurrentActors
+            local actor = current and current[u]
+            local cfg = actor and actor.Config
+            return type(cfg) == "table" and cfg or nil
+        end
+
+        local function wsoResolveIds()
+            local cfg = wsoConfig()
+            local anims = cfg and cfg.Animations
+            local function collect(fallback, ...)
+                local ids = {}
+                for _, field in ipairs({ ... }) do
+                    local digits = anims and wsoDigits(anims[field]) or nil
+                    if digits then ids[digits] = true end
+                end
+                if not next(ids) and fallback then ids[fallback] = true end
+                return ids
+            end
+            WAnim.Start = collect("98456918873918", "WalkspeedOverrideStart")
+            WAnim.Loop = collect("106776364623742", "WalkspeedOverrideLoop")
+            WAnim.Stop = {}
+            for id in pairs(collect(nil, "WalkspeedOverrideHit", "WalkspeedOverrideMiss", "WalkspeedOverrideWallCrash")) do
+                WAnim.Stop[id] = true
+            end
+            if cfg then
+                WCFG.Speed = tonumber(cfg.WalkspeedOverrideSpeed) or WCFG.Speed
+                WCFG.Windup = tonumber(cfg.WalkspeedOverrideWindup) or WCFG.Windup
+                WCFG.Duration = tonumber(cfg.WalkspeedOverrideDuration) or WCFG.Duration
+                WCFG.Recasts = tonumber(cfg.WalkspeedOverrideMaxRecasts) or WCFG.Recasts
+                WCFG.RecastWindup = tonumber(cfg.WalkspeedOverrideRecastWindup) or WCFG.RecastWindup
+            end
+        end
+
+        local function wsoStep(dt)
+            if not WCFG.Enabled or os.clock() > WST.Deadline then return wsoStop() end
+            local rootPart, hum = WST.Root, WST.Hum
+            local targetRoot, targetHum = WST.TargetRoot, WST.TargetHum
+            local character = u.Character
+            if not (rootPart and rootPart.Parent and hum and hum.Parent and hum.Health > 0
+                and character and character.Parent) then return wsoStop() end
+            if rootPart:FindFirstChildOfClass("LinearVelocity") then return wsoStop() end
+            if not (targetRoot and targetRoot.Parent and targetHum and targetHum.Health > 0) then return wsoStop() end
+            local animator = hum:FindFirstChildOfClass("Animator")
+            local playingWso = false
+            if animator then
+                for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+                    local id = wsoDigits(track.Animation and track.Animation.AnimationId)
+                    if id and (WAnim.Start[id] or WAnim.Loop[id]) then
+                        playingWso = true
+                        break
+                    end
+                end
+            end
+            if not playingWso then return wsoStop() end
+            local aimPos = wsoAimPosition(rootPart, targetRoot, targetHum, dt)
+            local flat = Vector3.new(aimPos.X - rootPart.Position.X, 0, aimPos.Z - rootPart.Position.Z)
+            if flat.Magnitude > 0.05 then
+                hum.AutoRotate = false
+                pcall(function() rootPart.AssemblyAngularVelocity = Vector3.zero end)
+                local targetCF = CFrame.lookAt(rootPart.Position, rootPart.Position + flat.Unit)
+                local smooth = math.clamp(WCFG.Smoothness, 0.1, 1)
+                pcall(function()
+                    rootPart.CFrame = smooth >= 0.99 and targetCF or rootPart.CFrame:Lerp(targetCF, smooth)
+                end)
+            end
+        end
+
+        local function wsoStart()
+            if not WCFG.Enabled or not wsoIsCoolkid() then return end
+            local character = u.Character
+            local rootPart = character and (character.PrimaryPart or character:FindFirstChild("HumanoidRootPart"))
+            local hum = character and character:FindFirstChildOfClass("Humanoid")
+            if not rootPart or not hum or hum.Health <= 0 then return end
+            if rootPart:FindFirstChildOfClass("LinearVelocity") then return end
+            local target, targetRoot, targetHum = wsoPickTarget(character, rootPart)
+            if not targetRoot then return end
+            wsoStop()
+            WST.Root, WST.Hum = rootPart, hum
+            WST.Target, WST.TargetRoot, WST.TargetHum = target, targetRoot, targetHum
+            WST.Deadline = os.clock() + WCFG.Windup + WCFG.Duration
+                * (1 + WCFG.Recasts) + WCFG.RecastWindup * WCFG.Recasts + 0.2
+            WST.Conn = f.RenderStepped:Connect(wsoStep)
+        end
+
+        local function wsoArmed()
+            return WArmed.Conn ~= nil
+        end
+
+        local function wsoDisarm()
+            if WArmed.Conn then
+                pcall(function() WArmed.Conn:Disconnect() end)
+                WArmed.Conn = nil
+            end
+            WArmed.Character = nil
+            wsoStop()
+        end
+
+        local function wsoArm(character)
+            character = character or u.Character
+            if not WCFG.Enabled or not wsoIsCoolkid(character) then return wsoDisarm() end
+            local hum = character and character:FindFirstChildOfClass("Humanoid")
+            local animator = hum and hum:FindFirstChildOfClass("Animator")
+            if not animator then return end
+            if wsoArmed() and WArmed.Character == character then return end
+            wsoDisarm()
+            wsoResolveIds()
+            WArmed.Character = character
+            WArmed.Conn = animator.AnimationPlayed:Connect(function(track)
+                if not WCFG.Enabled then return end
+                local id = wsoDigits(track.Animation and track.Animation.AnimationId)
+                if not id then return end
+                if WAnim.Start[id] then
+                    wsoStart()
+                elseif WAnim.Stop[id] then
+                    wsoStop()
+                end
+            end)
+        end
+
+        local wsoCharacterConn = u.CharacterAdded:Connect(function(character)
+            if not WCFG.Enabled then return end
+            task.wait(0.5)
+            wsoArm(character)
+        end)
+
+        KP.setWsoAim = function(on)
+            WCFG.Enabled = on and true or false
+            if WCFG.Enabled then wsoArm() else wsoDisarm() end
+        end
+
+        local sec = tabKiller:Section({ Title = "C00lKidd", Opened = true })
+        sec:Toggle({
+            Title = "WSO 自瞄", Description = "OverRide 自动瞄准最近的幸存者",
+            Type = "Checkbox", Flag = "coolkidWsoAim", Default = false,
+            Callback = function(on) KP.setWsoAim(on) end
+        })
+
+        addKillerCleanup(function()
+            WCFG.Enabled = false
+            wsoDisarm()
+            if wsoCharacterConn then
+                pcall(function() wsoCharacterConn:Disconnect() end)
+                wsoCharacterConn = nil
+            end
+        end)
+    end
+
+    KP.cleanup = function()
+        for i = #killerCleanups, 1, -1 do pcall(killerCleanups[i]) end
+        table.clear(killerCleanups)
+    end
+    _G.BH_KILLERPORT_CLEANUP = function()
+        pcall(KP.cleanup)
+    end
+
     KP.applyFlags = function(F)
         if type(F) ~= "table" then return end
         if F.k1x4WallCheck ~= nil then pcall(KP.set1x4WallCheck, F.k1x4WallCheck) end
@@ -6328,6 +7038,11 @@ do
         if F.nosDiveAimbot ~= nil then pcall(KP.setNosDiveAimbot, F.nosDiveAimbot) end
         if F.nosBloodhookAim ~= nil then pcall(KP.setNosBloodhookAim, F.nosBloodhookAim) end
         if F.nosInfiniteDive ~= nil then pcall(KP.setNosInfiniteDive, F.nosInfiniteDive) end
+
+        if F.stalkerTeleAim ~= nil then pcall(KP.setStalkerTeleAim, F.stalkerTeleAim) end
+        if F.stalkerSmartSummon ~= nil then pcall(KP.setStalkerSmartSummon, F.stalkerSmartSummon) end
+        if F.stalkerAutoMutilation ~= nil then pcall(KP.setStalkerAutoMutilation, F.stalkerAutoMutilation) end
+        if F.coolkidWsoAim ~= nil then pcall(KP.setWsoAim, F.coolkidWsoAim) end
     end
 end
 
@@ -10311,7 +11026,7 @@ do
 
     secAnnounce:Paragraph({
         Title = "最新更新",
-        Desc = "• 反夜幕效果回退到原版实现",
+        Desc = "• 移除定时自动保存循环，保留关闭面板 / 卸载时保存与手动保存",
     })
 end
 
@@ -10548,10 +11263,6 @@ function applyConfigFromFlags()
         print("[BetrayalHub v3.0] All features restored from config!")
     end)
 end
-
-task.spawn(function()
-    while true do task.wait(2); pcall(function() v1prConfig:Save() end) end
-end)
 
 task.spawn(function()
     pcall(function()
