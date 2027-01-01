@@ -2156,19 +2156,6 @@ do
             type(night) == "table" and night or {}
     end
 
-    local NIGHT_BRIGHT = {
-        ClockTime = 14,
-        Brightness = 2,
-        Ambient = Color3.fromRGB(140, 140, 140),
-        OutdoorAmbient = Color3.fromRGB(140, 140, 140),
-        ColorShift_Top = Color3.fromRGB(0, 0, 0),
-        ColorShift_Bottom = Color3.fromRGB(0, 0, 0),
-        ExposureCompensation = 0,
-        FogEnd = 1000,
-        FogStart = 0,
-        FogColor = Color3.fromRGB(192, 192, 192),
-    }
-
     local function saveLighting()
         nightState.LightSaved = {
             ClockTime = nightLighting.ClockTime,
@@ -2179,21 +2166,14 @@ do
             ColorShift_Bottom = nightLighting.ColorShift_Bottom,
             ExposureCompensation = nightLighting.ExposureCompensation,
             FogEnd = nightLighting.FogEnd,
-            FogStart = nightLighting.FogStart,
-            FogColor = nightLighting.FogColor,
         }
     end
-    pcall(saveLighting)
 
     local function lightingIsDark()
         local a = nightLighting.Ambient
         local o = nightLighting.OutdoorAmbient
         local sum = a.R + a.G + a.B + o.R + o.G + o.B
-        if sum <= 0.7 then return true end
-        if nightLighting.ExposureCompensation <= -1 then return true end
-        if nightLighting.FogEnd <= 120 then return true end
-        if nightLighting.Brightness <= 0.6 then return true end
-        return false
+        return sum <= 0.7
     end
 
     local function unhideTagged(cfg)
@@ -2247,29 +2227,14 @@ do
 
     local function restoreLighting(cfg)
         local saved = nightState.LightSaved
-        local base = saved or NIGHT_BRIGHT
-        local bright = NIGHT_BRIGHT
+        if not saved then return end
         pcall(function()
-            nightLighting.ClockTime = base.ClockTime or bright.ClockTime
-            nightLighting.Ambient = base.Ambient or bright.Ambient
-            nightLighting.OutdoorAmbient = base.OutdoorAmbient or bright.OutdoorAmbient
-            nightLighting.Brightness = base.Brightness or bright.Brightness
-            nightLighting.ColorShift_Top = base.ColorShift_Top or bright.ColorShift_Top
-            nightLighting.ColorShift_Bottom = base.ColorShift_Bottom or bright.ColorShift_Bottom
-            nightLighting.ExposureCompensation = base.ExposureCompensation or 0
-            nightLighting.FogEnd = base.FogEnd or bright.FogEnd
-            nightLighting.FogStart = base.FogStart or 0
-            nightLighting.FogColor = base.FogColor or bright.FogColor
-            -- 兜底：无论存档值如何，只要画面还是暗的就强制拉到可见亮度
-            local a, o = nightLighting.Ambient, nightLighting.OutdoorAmbient
-            if (a.R + a.G + a.B + o.R + o.G + o.B) <= 0.7 then
-                nightLighting.Ambient = bright.Ambient
-                nightLighting.OutdoorAmbient = bright.OutdoorAmbient
-            end
-            if nightLighting.ExposureCompensation < 0 then nightLighting.ExposureCompensation = 0 end
-            if nightLighting.FogEnd < 300 then nightLighting.FogEnd = bright.FogEnd end
-            if nightLighting.Brightness < 1 then nightLighting.Brightness = bright.Brightness end
-            if nightLighting.ClockTime < 6 or nightLighting.ClockTime > 18 then nightLighting.ClockTime = bright.ClockTime end
+            nightLighting.ClockTime = saved.ClockTime
+            nightLighting.Ambient = saved.Ambient
+            nightLighting.OutdoorAmbient = saved.OutdoorAmbient
+            nightLighting.Brightness = saved.Brightness
+            nightLighting.ColorShift_Top = saved.ColorShift_Top
+            nightLighting.ColorShift_Bottom = saved.ColorShift_Bottom
         end)
     end
 
@@ -2288,49 +2253,26 @@ do
         end
     end
 
-    local function isNightfallName(name)
-        local n = string.lower(name or "")
-        return string.find(n, "nightfall", 1, true) ~= nil
-            or string.find(n, "blackout", 1, true) ~= nil
-            or string.find(n, "nightblind", 1, true) ~= nil
-            or n == "invertedball" or n == "nightfallscream"
-    end
-
     local function collectNightfallOverlays()
         local list = {}
-        local seen = {}
-        local function add(inst)
-            if inst and not seen[inst] then seen[inst] = true; list[#list + 1] = inst end
-        end
-        local roots = { svc.WS.CurrentCamera, svc.WS }
+        local roots = { svc.WS.CurrentCamera, svc.WS, lp:FindFirstChildOfClass("PlayerGui") }
         for _, root in ipairs(roots) do
             if root then
                 for _, child in ipairs(root:GetChildren()) do
-                    if isNightfallName(child.Name) then add(child) end
-                end
-            end
-        end
-        local pgui = lp:FindFirstChildOfClass("PlayerGui")
-        if pgui then
-            local cam = svc.WS.CurrentCamera
-            local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-            for _, d in ipairs(pgui:GetDescendants()) do
-                pcall(function()
-                    if isNightfallName(d.Name) then
-                        if d:IsA("GuiObject") or d:IsA("ScreenGui") or d:IsA("LayerCollector") then add(d) end
-                    elseif d:IsA("Frame") or d:IsA("ImageLabel") or d:IsA("ScrollingFrame") then
-                        -- 名字不匹配但铺满全屏、接近纯黑的遮罩也算夜幕黑屏
-                        local sz = d.AbsoluteSize
-                        if sz and sz.X >= vp.X * 0.85 and sz.Y >= vp.Y * 0.85
-                            and d.Visible and d.BackgroundTransparency < 0.8 then
-                            local c = d.BackgroundColor3
-                            if c.R < 0.15 and c.G < 0.15 and c.B < 0.15 then
-                                d:SetAttribute("__BH_NightBlack", true)
-                                add(d)
+                    local n = string.lower(child.Name)
+                    if string.find(n, "nightfall", 1, true) or n == "invertedball"
+                        or n == "blackout" or n == "nightfallscream" then
+                        list[#list + 1] = child
+                    end
+                    if child:IsA("ScreenGui") then
+                        for _, sub in ipairs(child:GetChildren()) do
+                            local sn = string.lower(sub.Name)
+                            if string.find(sn, "nightfall", 1, true) or sn == "blackout" then
+                                list[#list + 1] = sub
                             end
                         end
                     end
-                end)
+                end
             end
         end
         return list
@@ -2342,20 +2284,7 @@ do
             if inst.Transparency ~= 1 then pcall(function() inst.Transparency = 1 end) end
             if inst.LocalTransparencyModifier ~= 1 then pcall(function() inst.LocalTransparencyModifier = 1 end) end
         elseif inst:IsA("GuiObject") then
-            if inst:GetAttribute("__BH_NightBlack") then
-                -- 按“铺满全屏的纯黑背景”识别出来的：只去掉黑底，不隐藏整个容器，避免误伤 HUD
-                if inst:IsA("ImageLabel") then
-                    if inst.Visible then pcall(function() inst.Visible = false end) end
-                else
-                    pcall(function()
-                        if inst.BackgroundTransparency ~= nil and inst.BackgroundTransparency < 1 then
-                            inst.BackgroundTransparency = 1
-                        end
-                    end)
-                end
-            else
-                if inst.Visible then pcall(function() inst.Visible = false end) end
-            end
+            if inst.Visible then pcall(function() inst.Visible = false end) end
         elseif inst:IsA("ParticleEmitter") or inst:IsA("Beam") or inst:IsA("Trail") then
             if inst.Enabled then pcall(function() inst.Enabled = false end) end
         elseif inst:IsA("ScreenGui") then
@@ -2365,6 +2294,7 @@ do
 
     local function applyNightfallLight()
         clearDarkCorrections()
+        if not lightingIsDark() then return end
         local _, _, _, night = nightfallConfig()
         restoreLighting(night)
     end
@@ -2392,8 +2322,6 @@ do
                     nightLighting.ExposureCompensation = saved.ExposureCompensation
                 end
                 if saved.FogEnd ~= nil then nightLighting.FogEnd = saved.FogEnd end
-                if saved.FogStart ~= nil then nightLighting.FogStart = saved.FogStart end
-                if saved.FogColor ~= nil then nightLighting.FogColor = saved.FogColor end
             end)
         end
         nightState.LightSaved = nil
@@ -4350,21 +4278,20 @@ local function projDraw(proj)
     part.CFrame = CFrame.lookAt(startPos, endPos) * CFrame.new(0, 0, -length * 0.5)
     part.Material = Enum.Material.Plastic
     part.Color = PROJ_COLOR
-    part.Transparency = 1
+    part.Transparency = 0.5
     part.Parent = svc.WS
 
-    -- 只显示外轮廓，不填充内部（与普通透视 Highlight 风格一致）
-    local hl = Instance.new("Highlight")
-    hl.Name = "ProjectileHighlight"
-    hl.FillColor = PROJ_COLOR
-    hl.FillTransparency = 1
-    hl.OutlineColor = PROJ_COLOR
-    hl.OutlineTransparency = 0.1
-    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-    hl.Adornee = part
-    hl.Parent = part
+    local adornment = Instance.new("BoxHandleAdornment")
+    adornment.Size = part.Size
+    adornment.AlwaysOnTop = true
+    adornment.ZIndex = 10
+    adornment.Color3 = PROJ_COLOR
+    adornment.Transparency = 0.4
+    adornment.Adornee = part
+    adornment.CFrame = CFrame.new()
+    adornment.Parent = part
 
-    return part, hl, endPos, thickness
+    return part, adornment, endPos, thickness
 end
 
 PROJ.setEnabled = function(on)
@@ -4389,11 +4316,11 @@ PROJ.setEnabled = function(on)
 
         for uuid, proj in pairs(list) do
             if projTracked[uuid] == nil and proj.InitialCFrame and proj.InitialVelocity then
-                local ok, part, hl, endPos, thickness = pcall(projDraw, proj)
+                local ok, part, adornment, endPos, thickness = pcall(projDraw, proj)
                 if ok and part then
                     projTracked[uuid] = {
                         Part = part,
-                        Highlight = hl,
+                        Highlight = adornment,
                         Age = 0,
                         StartPos = proj.InitialCFrame.Position,
                         Velocity = proj.InitialVelocity,
@@ -4438,6 +4365,7 @@ PROJ.setEnabled = function(on)
                             local size = Vector3.new(rec.Thickness, rec.Thickness, dist)
                             part.Size = size
                             part.CFrame = CFrame.lookAt(current, rec.EndPos) * CFrame.new(0, 0, -dist * 0.5)
+                            if rec.Highlight then rec.Highlight.Size = size end
                         else
                             pcall(function() part:Destroy() end)
                             projTracked[uuid] = "Expired"
@@ -10383,7 +10311,7 @@ do
 
     secAnnounce:Paragraph({
         Title = "最新更新",
-        Desc = "• 投掷物轨迹 ESP 改为仅显示红色外轮廓，不再填充内部（与普通透视风格一致）\n• 原有术语与悬浮按钮保持原样，未作改动",
+        Desc = "• 反夜幕效果回退到原版实现",
     })
 end
 
