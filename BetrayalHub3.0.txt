@@ -236,6 +236,7 @@ end
 
 local ConfigManager = win.ConfigManager
 local v1prConfig = ConfigManager:CreateConfig("betrayalhub")
+_G.BH_CONFIG_READY = false
 
 win:SetToggleKey(Enum.KeyCode.L)
 pcall(function() ui:SetFont("rbxasset://fonts/families/GothamSSm.json") end)
@@ -639,11 +640,11 @@ pcall(function()
                 sg.Enabled = true
                 scheduleIdle()
             end)
-            pcall(function() v1prConfig:Save() end)
+            if _G.BH_CONFIG_READY then pcall(function() v1prConfig:Save() end) end
         end)
         win:OnDestroy(function()
             pcall(function()
-                pcall(function() v1prConfig:Save() end)
+                if _G.BH_CONFIG_READY then pcall(function() v1prConfig:Save() end) end
                 if _G.BH_KILLERPORT_CLEANUP then pcall(_G.BH_KILLERPORT_CLEANUP) end
                 if _G.BH_NIGHT_CLEANUP then pcall(_G.BH_NIGHT_CLEANUP) end
                 for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
@@ -11026,7 +11027,7 @@ do
 
     secAnnounce:Paragraph({
         Title = "最新更新",
-        Desc = "• 移除定时自动保存循环，保留关闭面板 / 卸载时保存与手动保存",
+        Desc = "• 修复启动时错误覆盖配置：启动面板自动关闭时不再提前保存默认值\n• 修复新版 WindUI 下配置标志读取失败、功能未随配置恢复的问题\n• 修复配置丢失：面板内完成操作后自动保存一次（无定时循环）",
     })
 end
 
@@ -11160,7 +11161,10 @@ secConfigShare:Button({
 secConfigShare:Button({
     Title = "💾 保存配置",
     Icon = "save",
-    Callback = function() pcall(function() v1prConfig:Save(); print("[BetrayalHub v3.0] Config saved") end) end
+    Callback = function()
+        if not _G.BH_CONFIG_READY then return end
+        pcall(function() v1prConfig:Save(); print("[BetrayalHub v3.0] Config saved") end)
+    end
 })
 
 -- ============================================================
@@ -11170,7 +11174,33 @@ secConfigShare:Button({
 function applyConfigFromFlags()
     pcall(function()
         task.wait(0.5)
-        if not (win and win.Flags) then return end
+        if not win then return end
+        -- 新版 WindUI 不再维护 win.Flags，直接从配置元素读取当前值；旧版则保留已有 Flags
+        local _flags = {}
+        if type(win.Flags) == "table" then
+            for _k, _v in pairs(win.Flags) do _flags[_k] = _v end
+        end
+        local _els = v1prConfig and v1prConfig.Elements
+        if type(_els) == "table" then
+            for _name, _el in pairs(_els) do
+                local _val = nil
+                local _cm = win.ConfigManager
+                local _p = _cm and _cm.Parser and _el and _cm.Parser[_el.__type]
+                if _p and _p.Save then
+                    local _ok, _data = pcall(_p.Save, _el)
+                    if _ok and type(_data) == "table" and _data.value ~= nil then
+                        _val = _data.value
+                    end
+                end
+                if _val == nil and _el then
+                    _val = _el.Value
+                    if type(_val) == "table" and _val.Default ~= nil then _val = _val.Default end
+                end
+                if _val ~= nil then _flags[_name] = _val end
+            end
+        end
+        win.Flags = _flags
+        if not win.Flags then return end
         print("[BetrayalHub v3.0] Applying config flags...")
         
         if win.Flags.uiTheme ~= nil then
@@ -11268,12 +11298,34 @@ task.spawn(function()
     pcall(function()
         task.wait(1.5)
         pcall(function() v1prConfig:Load() end)
+        _G.BH_CONFIG_READY = true
         task.defer(function()
             print("[BetrayalHub v3.0] Syncing flags...")
-            if win and win.Flags then applyConfigFromFlags() else print("[BetrayalHub v3.0] win.Flags not yet available") end
+            if win then applyConfigFromFlags() else print("[BetrayalHub v3.0] win not yet available") end
         end)
     end)
 end)
+
+-- 配置自动保存：面板内完成操作后延迟保存一次（无定时循环，连续操作会合并）
+do
+    local _saveSeq = 0
+    svc.Input.InputEnded:Connect(function(_input)
+        if not _G.BH_CONFIG_READY or not _input then return end
+        local _t = _input.UserInputType
+        if _t ~= Enum.UserInputType.MouseButton1 and _t ~= Enum.UserInputType.Touch and _t ~= Enum.UserInputType.Keyboard then return end
+        if not win or win.Destroyed or win.Closed then return end
+        local _root = win.UIElements and win.UIElements.Main
+        if not (_root and _root.Visible) then return end
+        _saveSeq = _saveSeq + 1
+        local _seq = _saveSeq
+        task.delay(0.25, function()
+            if _seq ~= _saveSeq or not _G.BH_CONFIG_READY then return end
+            if win and not win.Destroyed then
+                pcall(function() v1prConfig:Save() end)
+            end
+        end)
+    end)
+end
 
 -- 页签排序：公告第一、界面第二，其余保持原创建顺序
 pcall(function()
