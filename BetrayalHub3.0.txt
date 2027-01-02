@@ -152,43 +152,78 @@ if not ui then
     error("WindUI is nil - cannot create window")
 end
 
--- 是否为手机端（手机端不开亚克力模糊，避免掉帧）
+-- 是否为手机端（保留变量，便于后续按平台调整）
 local isMobileUI = (function()
     local ok, res = pcall(function() return svc.Input.TouchEnabled and not svc.Input.MouseEnabled end)
     return ok and res
 end)()
 
 local win
--- ── 「灵动岛」主题（Apple 深色风：纯黑底 + iOS 深灰卡片 + iOS 蓝 / 绿）+ 窗口创建 ──
+-- ── 「液态玻璃」主题（半透明磨砂面板 + 蓝白高光描边 + 桌面端模糊）+ 窗口创建 ──
 do
-    local ISLAND_NAME = "DynamicIsland"
+    local GLASS_NAME = "LiquidGlass"
     local islandThemeReady = false
     pcall(function()
+        if ui and type(ui.TransparencyValue) == "number" then
+            ui.TransparencyValue = 0.52
+        end
         ui:AddTheme({
-            Name = ISLAND_NAME,
-            Accent = Color3.fromHex("1C1C1E"),
-            Dialog = Color3.fromHex("1C1C1E"),
-            Background = Color3.fromHex("000000"),
-            Text = Color3.fromHex("FFFFFF"),
-            Placeholder = Color3.fromHex("8E8E93"),
-            Button = Color3.fromHex("3A3A3C"),
-            Icon = Color3.fromHex("AEAEB2"),
-            Toggle = Color3.fromHex("30D158"),
+            Name = GLASS_NAME,
+            Accent = Color3.fromHex("22344F"),
+            Dialog = Color3.fromHex("16253B"),
+            Background = Color3.fromHex("0A1422"),
+            Text = Color3.fromHex("F5FAFF"),
+            Placeholder = Color3.fromHex("9FB7D4"),
+            Button = Color3.fromHex("1E66B8"),
+            Icon = Color3.fromHex("F5FAFF"),
+            Toggle = Color3.fromHex("0A84FF"),
             Slider = Color3.fromHex("0A84FF"),
             Checkbox = Color3.fromHex("0A84FF"),
             Primary = Color3.fromHex("0A84FF"),
+            Hover = Color3.fromHex("FFFFFF"),
+            White = Color3.fromHex("FFFFFF"),
+            Black = Color3.fromHex("000000"),
+            BackgroundTransparency = 0.52,
             PanelBackground = Color3.fromHex("FFFFFF"),
-            PanelBackgroundTransparency = 0.95,
-            ElementBackground = Color3.fromHex("1C1C1E"),
-            ElementBackgroundTransparency = 0,
-            LabelBackground = Color3.fromHex("000000"),
-            LabelBackgroundTransparency = 0.8,
+            PanelBackgroundTransparency = 0.97,
+            ElementBackground = Color3.fromHex("FFFFFF"),
+            ElementBackgroundTransparency = 1,
+            LabelBackground = Color3.fromHex("FFFFFF"),
+            LabelBackgroundTransparency = 0.96,
+            SectionBox = Color3.fromHex("FFFFFF"),
+            SectionBoxTransparency = 0.99,
+            SectionBoxBackground = Color3.fromHex("FFFFFF"),
+            SectionBoxBackgroundTransparency = 0.99,
+            SectionBoxBorder = Color3.fromHex("FFFFFF"),
+            SectionBoxBorderTransparency = 0.78,
+            TabBackground = Color3.fromHex("FFFFFF"),
+            TabBackgroundHoverTransparency = 1,
+            TabBackgroundActive = Color3.fromHex("8EC5FF"),
+            TabBackgroundActiveTransparency = 0.92,
+            TabText = Color3.fromHex("F5FAFF"),
+            TabTextTransparency = 0.35,
+            TabTextTransparencyActive = 0,
+            TabIcon = Color3.fromHex("CFE4FF"),
+            TabIconTransparency = 0.45,
+            TabIconTransparencyActive = 0.05,
+            TabBorder = Color3.fromHex("FFFFFF"),
+            TabBorderTransparency = 1,
+            TabBorderTransparencyActive = 0.48,
+            SearchBarBorder = Color3.fromHex("FFFFFF"),
+            SearchBarBorderTransparency = 0.7,
+            Notification = Color3.fromHex("16253B"),
+            NotificationTitle = Color3.fromHex("F5FAFF"),
+            NotificationContent = Color3.fromHex("B8CCE6"),
+            NotificationBorder = Color3.fromHex("FFFFFF"),
+            NotificationBorderTransparency = 0.55,
+            Tooltip = Color3.fromHex("1A2B44"),
+            TooltipText = Color3.fromHex("F5FAFF"),
         })
-        if ui.Themes and ui.Themes[ISLAND_NAME] then islandThemeReady = true end
+        if ui.Themes and ui.Themes[GLASS_NAME] then islandThemeReady = true end
     end)
-    local themeName = islandThemeReady and ISLAND_NAME or "Violet"
+    local themeName = islandThemeReady and GLASS_NAME or "Violet"
 
-    -- 美化后的窗口参数（主题 / 圆角 / 阴影 / 桌面端模糊）
+    -- 液态玻璃窗口参数（主题 / 圆角 / 阴影 / 桌面端模糊）
     pcall(function()
         win = ui:CreateWindow({
             Title          = "BetrayalHub v3.0",
@@ -197,17 +232,17 @@ do
             Author         = " By Mitsuki And Samuel",
             Folder         = "betrayalhub",
             Size           = UDim2.fromOffset(560, 480),
-            Transparent    = false,
+            Transparent    = true,
             Theme          = themeName,
             Resizable      = false,
             SideBarWidth   = 150,
             HideSearchBar  = true,
             ScrollBarEnabled = false,
             Radius         = 24,
-            ElementsRadius = 18,
-            ShadowTransparency = 0.45,
+            ElementsRadius = 20,
+            ShadowTransparency = 0.35,
             Topbar         = { Height = 48, ButtonsType = "Default" },
-            Acrylic        = not isMobileUI,
+            Acrylic        = true,
         })
     end)
     -- 兜底：若美化参数在上面的 WindUI 版本上不可用，退回原始参数再建一次，保证不报错
@@ -232,6 +267,46 @@ end
 
 if not win then
     error("Failed to create window - WindUI may be incompatible")
+end
+
+-- 液态玻璃视觉增强：只在窗口圆角边缘保留一层细高光描边
+do
+    local _glassEdge
+    pcall(function()
+        local root = win.UIElements and win.UIElements.Main
+        if not root then return end
+        local oldEdge = root:FindFirstChild("BH_LiquidGlassEdge")
+        if oldEdge then oldEdge:Destroy() end
+        local oldSheen = root:FindFirstChild("BH_LiquidSheen")
+        if oldSheen then oldSheen:Destroy() end
+
+        _glassEdge = Instance.new("Frame")
+        _glassEdge.Name = "BH_LiquidGlassEdge"
+        _glassEdge.AnchorPoint = Vector2.new(0.5, 0.5)
+        _glassEdge.Position = UDim2.fromScale(0.5, 0.5)
+        _glassEdge.Size = UDim2.fromScale(1, 1)
+        _glassEdge.BackgroundTransparency = 1
+        _glassEdge.BorderSizePixel = 0
+        _glassEdge.Active = false
+        _glassEdge.ZIndex = 98
+        _glassEdge.Parent = root
+        local edgeCorner = Instance.new("UICorner")
+        edgeCorner.CornerRadius = UDim.new(0, 24)
+        edgeCorner.Parent = _glassEdge
+        local edgeStroke = Instance.new("UIStroke")
+        edgeStroke.Color = Color3.fromRGB(232, 244, 255)
+        edgeStroke.Thickness = 1
+        edgeStroke.Transparency = 0.4
+        edgeStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        edgeStroke.Parent = _glassEdge
+
+        pcall(function()
+            ui:OnThemeChange(function(name)
+                local on = (name == "LiquidGlass")
+                if _glassEdge then _glassEdge.Visible = on end
+            end)
+        end)
+    end)
 end
 
 local ConfigManager = win.ConfigManager
@@ -264,8 +339,8 @@ pcall(function()
     local TUCK_SIZE = UDim2.fromOffset(72, 30)
     local TUCK_POS  = UDim2.new(0.5, 0, 0, -19)   -- 收到屏幕顶边外面，只露 11 像素当把手
 
-    local BG_FULL, BG_TUCK = 0.15, 0.5
-    local STROKE_FULL, STROKE_TUCK = 0.86, 0.95
+    local BG_FULL, BG_TUCK = 0.42, 0.62
+    local STROKE_FULL, STROKE_TUCK = 0.4, 0.75
 
     local sg = Instance.new("ScreenGui")
     sg.Name = "BH_DynamicIsland"
@@ -280,7 +355,7 @@ pcall(function()
     island.AnchorPoint = Vector2.new(0.5, 0)
     island.Position = UDim2.new(0.5, 0, 0, 10)
     island.Size = COLLAPSED
-    island.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    island.BackgroundColor3 = Color3.fromRGB(10, 20, 34)
     island.BackgroundTransparency = BG_FULL
     island.BorderSizePixel = 0
     island.ClipsDescendants = true
@@ -293,7 +368,7 @@ pcall(function()
 
     local islandStroke = Instance.new("UIStroke")
     islandStroke.Thickness = 1
-    islandStroke.Color = Color3.fromRGB(255, 255, 255)
+    islandStroke.Color = Color3.fromRGB(232, 244, 255)
     islandStroke.Transparency = STROKE_FULL
     islandStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     islandStroke.Parent = island
@@ -651,6 +726,73 @@ pcall(function()
                 if sg then sg:Destroy() end
             end)
         end)
+
+    -- 关闭面板：模仿打开效果的逆向过程——面板原地纵向收拢，同时灵动岛立即弹出恢复
+    local closingToIsland = false
+    local function shrinkToIsland()
+        if closingToIsland then return end
+        local root = win and win.UIElements and win.UIElements.Main
+        if not root or win.Closed or win.Destroyed then return end
+        closingToIsland = true
+        local origSize = root.Size
+
+        -- 灵动岛立刻以收起态回到顶部，并带一点弹出回弹
+        pcall(function()
+            collapse(true)
+            sg.Enabled = true
+            islandScale.Scale = 0.55
+            svc.TweenService:Create(islandScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+        end)
+
+        -- 面板保持原位，纵向收缩成一条，和 WindUI 打开时的纵向展开互为逆向
+        pcall(function()
+            local info = TweenInfo.new(0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+            svc.TweenService:Create(root, info, {
+                Size = UDim2.new(origSize.X.Scale, origSize.X.Offset, 0, 64),
+            }):Play()
+        end)
+
+        task.delay(0.28, function()
+            pcall(function() win:Close() end)
+            task.defer(function()
+                closingToIsland = false
+            end)
+        end)
+    end
+
+    -- 接管顶栏的最小化/关闭按钮：关闭 UI 时改为缩回灵动岛，而不是原地塌陷消失
+    task.spawn(function()
+        for _ = 1, 80 do
+            local hooked = false
+            pcall(function()
+                local btns = win and win.TopBarButtons
+                if type(btns) == "table" then
+                    for _, v in pairs(btns) do
+                        local obj = v and v.Object
+                        local nm = tostring(v and v.Name or "")
+                        if obj and (nm == "Minimize" or nm == "Close") and not obj:FindFirstChild("BH_IslandCloseHit") then
+                            local hit = Instance.new("TextButton")
+                            hit.Name = "BH_IslandCloseHit"
+                            hit.Size = UDim2.fromScale(1, 1)
+                            hit.Position = UDim2.fromScale(0, 0)
+                            hit.BackgroundTransparency = 1
+                            hit.Text = ""
+                            hit.AutoButtonColor = false
+                            hit.ZIndex = 60000
+                            hit.Active = true
+                            hit.Parent = obj
+                            hit.Activated:Connect(function()
+                                pcall(shrinkToIsland)
+                            end)
+                            hooked = true
+                        end
+                    end
+                end
+            end)
+            if hooked then break end
+            task.wait(0.1)
+        end
+    end)
     end)
 
     -- 初始状态：WindUI 建窗后会自动弹出面板，这里把它静默关掉（不闪一下），
@@ -696,7 +838,49 @@ pcall(function()
         for _, c in ipairs(bootConns) do pcall(function() c:Disconnect() end) end
     end)
 
-    -- 异步：WindUI 的星形图标是延迟生成的（Frame 里套 ImageLabel），加载好后把占位星形换成同款图标
+    -- 移除设置项/按钮的浅白色卡片填充：保留透明玻璃底，只留下文字与控件
+do
+    local function clearOneMain(holder)
+        local main = holder and holder.UIElements and holder.UIElements.Main
+        if not main then return end
+        if main:IsA("ImageLabel") then
+            if main.ImageTransparency ~= 1 then main.ImageTransparency = 1 end
+        elseif main:IsA("Frame") then
+            if main.BackgroundTransparency ~= 1 then main.BackgroundTransparency = 1 end
+        end
+    end
+    local function clearElementFills()
+        pcall(function()
+            local list = win and win.AllElements
+            if type(list) ~= "table" then return end
+            for _, el in pairs(list) do
+                if type(el) == "table" then
+                    -- 普通元素自身的卡片底（有显式颜色的功能按钮除外）
+                    if el.Color == nil then clearOneMain(el) end
+                    -- Slider/Toggle/Dropdown/Textbox 等实际卡片底包在 *Frame 子对象里
+                    for _, sub in pairs(el) do
+                        if type(sub) == "table" and sub ~= el and sub.UIElements then
+                            clearOneMain(sub)
+                        end
+                    end
+                end
+            end
+        end)
+    end
+    task.spawn(function()
+        task.wait(1)
+        clearElementFills()
+        pcall(function()
+            svc.Input.InputEnded:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    task.delay(0.05, clearElementFills)
+                end
+            end)
+        end)
+    end)
+end
+
+-- 异步：WindUI 的星形图标是延迟生成的（Frame 里套 ImageLabel），加载好后把占位星形换成同款图标
     task.spawn(function()
         for _ = 1, 80 do
             local found = nil
@@ -884,7 +1068,7 @@ LANG.ttbtZH,   LANG.ttbtEN   = uiLangMap({ Lerp = "平滑移动", Teleport = "�
 LANG.ttrmZH,   LANG.ttrmEN   = uiLangMap({ Around = "周围任意角度", Behind = "必须在背后" })
 LANG.jdaimZH,  LANG.jdaimEN  = uiLangMap({ ["HumanoidRoot Lock"] = "锁角色", ["Camera Lock"] = "锁摄像机", ["HumanoidRoot Lock + Camera Lock"] = "锁角色 + 锁摄像机" })
 LANG.plkZH,    LANG.plkEN    = uiLangMap({ ["HumanoidRoot Lock"] = "锁角色", ["Camera Lock"] = "锁摄像机", ["HumanoidRoot Lock + Camera Lock"] = "锁角色 + 锁摄像机" })
-LANG.uiThemeZH, LANG.uiThemeEN = uiLangMap({ DynamicIsland = "灵动岛", Dark = "深色", Light = "浅色", Crimson = "绯红", Rose = "玫瑰", Red = "红色", Plant = "森绿", Emerald = "翡翠", Amber = "琥珀", Sky = "天空蓝", Indigo = "靛蓝", Violet = "紫罗兰", Midnight = "午夜蓝", MonokaiPro = "莫奈", CottonCandy = "棉花糖", Mellowsi = "暖棕", Rainbow = "彩虹" })
+LANG.uiThemeZH, LANG.uiThemeEN = uiLangMap({ LiquidGlass = "液态玻璃", DynamicIsland = "灵动岛", Dark = "深色", Light = "浅色", Crimson = "绯红", Rose = "玫瑰", Red = "红色", Plant = "森绿", Emerald = "翡翠", Amber = "琥珀", Sky = "天空蓝", Indigo = "靛蓝", Violet = "紫罗兰", Midnight = "午夜蓝", MonokaiPro = "莫奈", CottonCandy = "棉花糖", Mellowsi = "暖棕", Rainbow = "彩虹" })
 
 -- ============================================================
 -- SETTINGS TAB
@@ -11027,7 +11211,7 @@ do
 
     secAnnounce:Paragraph({
         Title = "最新更新",
-        Desc = "• 修复启动时错误覆盖配置：启动面板自动关闭时不再提前保存默认值\n• 修复新版 WindUI 下配置标志读取失败、功能未随配置恢复的问题\n• 修复配置丢失：面板内完成操作后自动保存一次（无定时循环）",
+        Desc = "• 彻底移除滑块、开关等设置行的浅白色卡片底，包括包在子框架里的行背景",
     })
 end
 
@@ -11041,16 +11225,17 @@ local tabInterface = win:Tab({ Title = "界面", Icon = "palette" })
 do
     local secLook = tabInterface:Section({ Title = "界面设置", Opened = true })
 
-    local uiTheme = (ui.Themes and ui.Themes["DynamicIsland"]) and "DynamicIsland" or "Violet"
+    local uiTheme = (ui.Themes and ui.Themes["LiquidGlass"]) and "LiquidGlass" or "Violet"
 
     local function applyUiTheme(name)
         if type(name) ~= "string" or name == "" then return false end
+        if name == "DynamicIsland" and ui.Themes and ui.Themes["LiquidGlass"] then name = "LiquidGlass" end
         local ok = pcall(function() ui:SetTheme(name) end)
         return ok
     end
 
     local uiThemeDisplay = {}
-    for _, _name in ipairs({ "DynamicIsland", "Violet", "Midnight", "Crimson", "Rose", "Red", "Amber", "Emerald", "Plant", "Sky", "Indigo", "MonokaiPro", "CottonCandy", "Mellowsi", "Rainbow", "Dark", "Light" }) do
+    for _, _name in ipairs({ "LiquidGlass", "Violet", "Midnight", "Crimson", "Rose", "Red", "Amber", "Emerald", "Plant", "Sky", "Indigo", "MonokaiPro", "CottonCandy", "Mellowsi", "Rainbow", "Dark", "Light" }) do
         local _zh = LANG.uiThemeZH[_name]
         if _zh then table.insert(uiThemeDisplay, _zh) end
     end
@@ -11060,9 +11245,10 @@ do
         Description = "切换整套界面配色（立即生效）",
         Flag = "uiTheme",
         Values = uiThemeDisplay,
-        Value = LANG.uiThemeZH[uiTheme] or "灵动岛",
+        Value = LANG.uiThemeZH[uiTheme] or "液态玻璃",
         Callback = function(v)
             local name = LANG.uiThemeEN[v] or v
+            if name == "DynamicIsland" or v == "灵动岛" then name = "LiquidGlass" end
             uiTheme = name
             applyUiTheme(name)
         end
@@ -11206,6 +11392,11 @@ function applyConfigFromFlags()
         if win.Flags.uiTheme ~= nil then
             local _th = type(win.Flags.uiTheme)=="table" and win.Flags.uiTheme[1] or win.Flags.uiTheme
             local _tn = LANG.uiThemeEN[_th] or _th
+            if _tn == "DynamicIsland" or _th == "灵动岛" then
+                _tn = "LiquidGlass"
+                local _themeEl = v1prConfig and v1prConfig.Elements and v1prConfig.Elements.uiTheme
+                if _themeEl and _themeEl.Select then pcall(function() _themeEl:Select("液态玻璃") end) end
+            end
             pcall(function() ui:SetTheme(_tn) end)
         end
         if win.Flags.spoofActive ~= nil then spoofActive=win.Flags.spoofActive; if spoofActive then spoofStart() else spoofStop() end end
